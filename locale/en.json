@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "dsh-myxyz: global memory, per-workspace personas, desktop control, local vision",
+    "description": "One bundle for the pieces DeepSeek Harness leaves out: a Settings page for global rules (always do / never do) injected into every workspace, a persona / experience log / skills page for each workspace, Windows desktop tools (screenshot, UI Automation tree, click, type, scroll, drag), local vision (Qwen3-VL reading plus PP-OCRv6 exact transcription), two-market web search, a reasoning-effort switch, sound reminders, and a restart entry in the desktop account menu.",
+    "detail": "docs/DETAIL.md"
+  }
+}

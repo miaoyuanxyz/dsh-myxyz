@@ -1,0 +1,21 @@
+# Reference copy of this plugin's entry for the awesome-dsh-plugin catalog.
+#
+# This file is NOT read by the market. To list the plugin, copy the payload
+# below into a pull request against https://github.com/awesome-dsh-plugin/awesome-dsh-plugin
+# as `data/plugins/miaoyuan666__dsh-myxyz.yml`.
+#
+# Rules that CI checks on that file:
+#   - filename must equal the slug produced by `url`
+#   - `url` must be a https://github.com/owner/repo link
+#   - `category` must be one of the documented values
+#   - `description.en` must be present, non-empty, single line
+#   - `icon` / `tarball`, when present, must be GitHub-hosted and the right type
+#   - no comments in the submitted file (this header is stripped by the PR)
+
+url: https://github.com/miaoyuan666/dsh-myxyz
+name: miaoyuan666/dsh-myxyz
+category: memory
+icon: https://raw.githubusercontent.com/miaoyuan666/dsh-myxyz/main/assets/icon-180.png
+description:
+  en: Global memory plus a persona, experience log and skills for each workspace, with Windows desktop tools and a one-click local vision installer.
+  zh: 全局记忆，以及每个工作区独立的人格、经验库与技能；另含 Windows 桌面工具与一键本地视觉安装。

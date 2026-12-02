@@ -1,0 +1,10 @@
+- insert:
+    # Core row: tools, prompt sections and bundled skills. Requires only services
+    # that ship in dsh-base, so it activates on every profile, including headless.
+    - id: dsh-myxyz
+      name: dsh-myxyz
+    # Web row: the Settings back-end (memory, workspace and installer routes).
+    # Requires webServer, which only profiles serving a browser UI provide; kept
+    # separate so its absence cannot hold up the core row.
+    - id: dsh-myxyz-web
+      name: dsh-myxyz/web

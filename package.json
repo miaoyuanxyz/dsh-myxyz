@@ -1,0 +1,61 @@
+{
+  "name": "dsh-myxyz",
+  "version": "0.1.0",
+  "description": "Global memory, a persona and experience file for every workspace, desktop control, local vision and multi-engine search for DeepSeek Harness.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./web": "./web.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "web.js",
+    "client.js",
+    "lib/**/*.js",
+    "lib/**/*.cjs",
+    "lib/**/*.ps1",
+    "lib/**/*.py",
+    "skills/**",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "LICENSE",
+    "README.md",
+    "README.zh.md"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-0 <0.3.0-0"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "global-memory",
+    "workspace",
+    "agent-memory"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miaoyuan666/dsh-myxyz.git"
+  },
+  "bugs": {
+    "url": "https://github.com/miaoyuan666/dsh-myxyz/issues"
+  },
+  "homepage": "https://github.com/miaoyuan666/dsh-myxyz#readme",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}
