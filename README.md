@@ -155,3 +155,7 @@ neither, the honest reply is that nothing qualified, not a padded entry.
 ## License
 
 MIT. `lib/notify-sound.js` is adapted from `dsh-notify-sound-plus` (MIT); see `LICENSE`.
+
+## Listing authorization
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.

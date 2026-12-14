@@ -127,3 +127,7 @@ llama.cpp 和 Qwen3-VL 权重，用环境变量指过去，不必再拉 2.8 GB�
 ## 许可
 
 MIT。`lib/notify-sound.js` 改编自 `dsh-notify-sound-plus`（MIT），署名见 `LICENSE`。
+
+## 收录授权
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库并展示插件信息。
