@@ -1,6 +1,6 @@
 {
   "name": "dsh-myxyz",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Global memory, a persona and experience file for every workspace, desktop control, local vision and multi-engine search for DeepSeek Harness.",
   "type": "module",
   "main": "index.js",
