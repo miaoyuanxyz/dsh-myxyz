@@ -2,7 +2,7 @@
 #
 # This file is NOT read by the market. To list the plugin, copy the payload
 # below into a pull request against https://github.com/awesome-dsh-plugin/awesome-dsh-plugin
-# as `data/plugins/miaoyuan666__dsh-myxyz.yml`.
+# as `data/plugins/miaoyuanxyz__dsh-myxyz.yml`.
 #
 # Rules that CI checks on that file:
 #   - filename must equal the slug produced by `url`
@@ -12,10 +12,10 @@
 #   - `icon` / `tarball`, when present, must be GitHub-hosted and the right type
 #   - no comments in the submitted file (this header is stripped by the PR)
 
-url: https://github.com/miaoyuan666/dsh-myxyz
-name: miaoyuan666/dsh-myxyz
+url: https://github.com/miaoyuanxyz/dsh-myxyz
+name: miaoyuanxyz/dsh-myxyz
 category: memory
-icon: https://raw.githubusercontent.com/miaoyuan666/dsh-myxyz/main/assets/icon-180.png
+icon: https://raw.githubusercontent.com/miaoyuanxyz/dsh-myxyz/main/assets/icon-180.png
 description:
   en: Global memory with bundled defaults, a persona and experience log per workspace, 8 skills, multi-engine search, Windows desktop tools and a one-click local vision installer.
   zh: 自带出厂默认的全局记忆，加上每个工作区独立的人格与经验库、八个内置技能、多引擎搜索、Windows 桌面工具与一键本地视觉安装。

@@ -10,7 +10,7 @@ are not publication.
 
 ```bash
 cd E:/Work/dsh-myxyz
-git remote add origin https://github.com/miaoyuan666/dsh-myxyz.git
+git remote add origin https://github.com/miaoyuanxyz/dsh-myxyz.git
 git push -u origin main
 ```
 
@@ -53,12 +53,12 @@ The market list lives in
 **not** in the market app's own repository. One file per plugin:
 
 ```
-data/plugins/miaoyuan666__dsh-myxyz.yml
+data/plugins/miaoyuanxyz__dsh-myxyz.yml
 ```
 
 The payload is in `market-entry.yml` in this repository — copy those lines
 (without this repo's comment header) into the new file. The filename must equal
-the slug the `url` produces, which is why it is `miaoyuan666__dsh-myxyz.yml`.
+the slug the `url` produces, which is why it is `miaoyuanxyz__dsh-myxyz.yml`.
 
 Then open a pull request against that repository. One entry is enough; a PR may
 carry at most three.
