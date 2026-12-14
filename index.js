@@ -4,8 +4,10 @@
  * What this row adds:
  *  1. Global memory — rules the user maintains in Settings → Memory, injected
  *     into every agent's system prompt (lib/global-memory.js).
- *  2. Bundled skills — `web-research` and `session-handoff`, registered through
- *     the skill provider seam so they never land in the user's skill directory.
+ *  2. Bundled skills — eight of them (search discipline, session close-out,
+     context budgeting, coding discipline, browser CLI, server ops, Douyin
+     automation, Qinglong scripts), registered through the skill provider seam
+     so they never land in the user's skill directory.
  *  3. Desktop tools (`desktop_*`) over Windows UI Automation (lib/desktop.js).
  *  4. Local vision (`vision_read`) over a local llama.cpp server (lib/vision.js).
  *  5. `reasoning_effort` — read and switch the session's reasoning effort
@@ -60,7 +62,7 @@ const BUNDLED_SKILL_RANK = 600
 function toolHints() {
   const lines = [
     '## dsh-myxyz tools',
-    '- `web_search_multi`: prefer it over the built-in `web_search` when you need citable sources. It queries Bing in two markets concurrently and returns a deduplicated list of sources; follow up with `web_fetch` for page text.',
+    '- `web_search_multi`: prefer it over the built-in `web_search` when you need citable sources. For Chinese queries it queries Bing in two markets plus Baidu (with So.com as backup) concurrently, filters out irrelevant filler pages, and returns a deduplicated list of sources; follow up with `web_fetch` for page text.',
     '- `vision_read`: reads an image with a local model. Use `mode=ocr` for screenshots and dense text, `mode=ui` for interface elements, `precise=true` when small Chinese text must be exact. If it says the model is missing, point the user at Settings → Local vision.',
     '- `reasoning_effort`: reads and switches this session\'s reasoning effort. Switch only when the route declares the effort; a rejection is final, do not retry it.',
   ]

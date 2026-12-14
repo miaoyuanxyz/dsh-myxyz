@@ -9,6 +9,8 @@
 **设置 → 全局记忆**
 「必须做」「禁止做」两组长期规则，注入每个会话、每个工作区的系统提示。在界面里改完，下一条消息就生效，不用重启。
 
+插件自带一份出厂默认规则（`lib/default-memory.json`，20 条：16 必须做 + 4 禁止做）。全新安装、还没有任何规则文件时，这些默认值直接生效——新 DSH 装上这个插件，行为习惯立刻和原来的机器一致，零配置。它只是种子：用户自己的规则文件永远优先、绝不覆盖；第一次编辑时，完整规则集（含默认条目）落盘到 `~/.agents/global-memory.json`，从此就是你的文件。
+
 **设置 → 工作区**
 DSH 本来就会加载 `<工作区>/AGENTS.md` 和 `<工作区>/.dsh/skills` 下的技能，但没给创建和维护它们的入口。这一页列出所有已注册工作区，显示有没有人格、经验库和技能，并且就地创建或编辑：
 
@@ -39,11 +41,11 @@ Windows 上的九个 `desktop_*` 工具：窗口清单、UI 元素树、截图�
 
 **其他**
 
-- `web_search_multi`：Bing 中英双市场并发、去重，返回可引用的源清单。
+- `web_search_multi`：中文查询并发查 Bing（中英双市场）+ 百度（360 兜底），去重并过滤与查询无关的兜底推荐页，返回可引用的源清单。
 - `reasoning_effort`：查看并切换当前会话的推理档位。
 - 任务完成、提问、请求授权、出错时的声音与系统通知。
 - 桌面版左下角账号菜单里的「重新启动」。
-- 两个技能：`web-research`、`session-handoff`。
+- 八个内置技能：`web-research`、`session-handoff`、`context-budget`、`ponytail`、`playwright-cli`、`server-ssh`、`douyin-open-cli`、`qinglong-script-flow`。
 - 去掉对话末尾和输入框之间的空白，并纠正运行中/已完成的状态色。
 
 ## 安装
@@ -56,7 +58,7 @@ dsh plugin --profile <你的 profile> add dsh-myxyz
 
 也可以让 **插件 → 添加插件** 指向本目录。
 
-需要 DeepSeek Harness `>=0.2.2-0 <0.3.0-0`，没有运行时依赖。
+需要 DeepSeek Harness `^0.3.0-rc.1`，没有运行时依赖。
 
 本插件需要 **web profile**（桌面版，或 `dsh web`），因为三个页面都在设置里。装在只有 `dsh-base` 的裸 profile 里会一直 pending，什么都不加。
 

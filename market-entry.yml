@@ -17,5 +17,5 @@ name: miaoyuan666/dsh-myxyz
 category: memory
 icon: https://raw.githubusercontent.com/miaoyuan666/dsh-myxyz/main/assets/icon-180.png
 description:
-  en: Global memory plus a persona, experience log and skills for each workspace, with Windows desktop tools and a one-click local vision installer.
-  zh: 全局记忆，以及每个工作区独立的人格、经验库与技能；另含 Windows 桌面工具与一键本地视觉安装。
+  en: Global memory with bundled defaults, a persona and experience log per workspace, 8 skills, multi-engine search, Windows desktop tools and a one-click local vision installer.
+  zh: 自带出厂默认的全局记忆，加上每个工作区独立的人格与经验库、八个内置技能、多引擎搜索、Windows 桌面工具与一键本地视觉安装。

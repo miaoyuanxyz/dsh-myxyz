@@ -9,6 +9,13 @@ English | [中文](README.zh.md)
 **Settings → Memory**
 Long-lived rules in two buckets, *always do* and *never do*, injected into the system prompt of every session in every workspace. Edit them in the UI; a change applies on the next message, no restart.
 
+The bundle ships with a default rule set baked in (`lib/default-memory.json`).
+On a fresh install, where no rule file exists yet, those defaults serve
+immediately — a new DSH plus this plugin behaves like the machine it came
+from, with no setup. They are a seed, not a cage: a user's own file always
+wins, nothing is overwritten, and the first edit persists the full set —
+defaults included — to `~/.agents/global-memory.json`.
+
 **Settings → Workspaces**
 DeepSeek Harness already loads `<workspace>/AGENTS.md` and the skills under `<workspace>/.dsh/skills`, but gives you no way to create or maintain them. This page lists every registered workspace, shows whether it has a persona, an experience log and skills, and scaffolds or edits them in place:
 
@@ -47,11 +54,11 @@ Nine `desktop_*` tools on Windows — window list, UI Automation tree, screensho
 
 **Also**
 
-- `web_search_multi` — Bing in two markets concurrently, deduplicated, returns citable sources.
+- `web_search_multi` — Bing in two markets concurrently, plus Baidu and So.com for Chinese queries; deduplicated, filtered for relevance, returns citable sources.
 - `reasoning_effort` — read and switch the current session's reasoning effort.
 - Sound and system-notification reminders when a task finishes, asks a question, needs approval or fails.
 - A *Restart* entry in the desktop account menu.
-- Two skills: `web-research` and `session-handoff`.
+- Eight bundled skills: `web-research`, `session-handoff`, `context-budget`, `ponytail`, `playwright-cli`, `server-ssh`, `douyin-open-cli`, `qinglong-script-flow`.
 - Removes the blank space the chat leaves below the last message, and fixes the inverted running/done status colours.
 
 ## Install
@@ -64,7 +71,7 @@ dsh plugin --profile <your profile> add dsh-myxyz
 
 Or point **Plugins → Add plugin** at this directory.
 
-Requires DeepSeek Harness `>=0.2.2-0 <0.3.0-0`. No runtime dependencies.
+Requires DeepSeek Harness `^0.3.0-rc.1`. No runtime dependencies.
 
 This bundle needs a **web profile** (the desktop app or `dsh web`), because its
 three pages live in Settings. In a bare `dsh-base` profile it stays pending and

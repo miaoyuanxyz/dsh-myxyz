@@ -1,198 +1,148 @@
 ---
 name: session-handoff
-description: Turn a finished conversation into files. A bare "4" writes this conversation's lessons into the workspace experience log; a bare "6" extracts the workflow that actually ran cleanly into a reusable runbook or skill; 收尾 / 交接 / wrap up do the full close-out. Never archive the transcript itself.
+description: 会话收尾与交接。用户只发一个「4」，或说「收尾」「交接」「关会话」「结束这个对话」时使用：把本次会话的可复用经验写进对应 skill 的经验库、把项目现状写进本工作区文档、更新台账、在项目文件夹生成一页交接摘要，最后给出可直接复制的下次开场白。
 ---
 
-# Session close-out, experience and workflow capture
+# 会话收尾（handoff）
 
-Three different jobs share this skill. Pick by what the user typed.
+## 触发
 
-## Trigger
+| 用户输入 | 动作 |
+|---|---|
+| **整条消息只有一个「4」** | 立刻执行，不再确认，不再问「要不要收尾」 |
+| 「收尾」「交接」「关会话」「结束这个对话」 | 同上 |
 
-| User input | Job | Result |
+> 防误触发：只有**整条消息只有 4 这一个字符**才算。`4.`、`第 4 点`、`4 天` 都不触发。
+
+## 目标
+
+关掉这张对话之前，把「只存在于对话里」的东西变成文件，让**新会话 + 另一个模型** 30 分钟内接上。
+
+## 经验分层（最重要的一条，别混）
+
+用户要求：**工作区之间的经验必须隔离**，A 文件夹的坑不能污染 B 文件夹。
+
+| 经验类型 | 放哪 | 判据 |
 |---|---|---|
-| The **entire message is `4`** | **Experience** — record what this conversation taught | append to this workspace's `经验库.md` |
-| The **entire message is `6`** | **Workflow** — capture what ran cleanly, step by step | a runbook or skill the next session can replay |
-| 收尾 / 交接 / 关会话 / 结束这个对话 / wrap up / hand off | **Full close-out** — experience + workflow if earned + handoff note | all of the above plus `交接-*.md` |
+| **方法论**（怎么部署、怎么取 cookie、怎么连服务器） | 全局 skill（`E:\ai\dsh-local-kit\skills\*/SKILL.md`、`reference/*.md`） | 「换个项目还用得上」 |
+| **项目事实**（这台服务器的路径、这个活动的接口、这个账号的状态） | **本工作区文档** + 交接摘要 | 「只有这个文件夹用得上」 |
+| **本次踩的坑** | 先在交接摘要里写；确认可复用的才提炼进 skill | 先落地，后提炼 |
 
-Only a message that is *just* the digit counts. `4.`, `第 4 点`, `4 天`, `66` do
-not trigger anything. Run immediately; do not ask "do you want me to wrap up?".
+写之前问自己一句：**这条经验拿到别的文件夹，会不会误导人？** 会 → 只能写在本工作区。
 
-`4` and `6` are deliberately different questions. `4` answers *what did I learn*;
-`6` answers *how do I do this again*. A session can earn one, both or neither.
-Do not invent content for either: if nothing qualifies, say so in one line.
+人格归属以 `~/.agents/文档管理规范.md` 的「工作区与人格」表为准：任务属于哪个人格，就落在哪个工作区；在业务工作区里写了与该人格无关的经验，视为放错，应迁到对应工作区而不是就地堆着。
 
-## Experience layering (the rule that matters most)
+**同一个事实只写一处**（防止两处版本漂移）：
 
-Experience must stay isolated per workspace. A trap found in folder A must not
-pollute folder B.
-
-| Kind of knowledge | Where it goes | Test |
-|---|---|---|
-| **Method** — how to deploy, how to fetch a cookie, how to reach a server | a global skill (`~/.agents/skills/*/SKILL.md`) | "Would this help in a different project?" |
-| **Project facts** — this machine's paths, this endpoint, this account's state | **this workspace's documents** + the handoff note | "Only this folder needs it" |
-| **This session's traps** | the handoff note first; promote to a skill only once proven reusable | record first, promote later |
-
-Ask yourself before writing: **if someone read this in a different folder, would it
-mislead them?** If yes, it belongs only in this workspace.
-
-**One fact, one home** (prevents two copies drifting apart):
-
-| Content | Its only home |
+| 内容 | 唯一的家 |
 |---|---|
-| Procedures, decision rules, command templates | the matching global skill |
-| This session's lessons and traps | the handoff note |
-| Accumulated conclusions | this workspace's `经验库.md` |
-| Environment facts (IPs, container names, path tables) | this workspace's main document |
+| 流程细节（步骤、判定、命令模板） | 对应全局 skill |
+| 本次经验、坑 | 交接摘要 |
+| 长期累积的结论 | 本工作区 `经验库.md` |
+| 环境事实（IP、容器名、路径表） | 本工作区主文档 |
 
-If the same thing is written in two places, delete one and leave a pointer.
+发现同一件事两处都写了 → **删一处、另一处留指针**，不要两边都改。
 
-## Job `4` — experience only
+## 执行顺序（5 步，全部做完再汇报）
 
-Append to the **top** of this workspace's `经验库.md` with a dated heading
-(`## YYYY-MM-DD · topic`).
+### 第 0 步：确认工作区
+`pwd` 看清当前文件夹；确认主文档/台账在哪（没有就按下面约定新建）。
 
-Only three kinds of entries count:
+### 第 1 步：本工作区经验入库（默认动作，必须做）
+- 先判断是不是经验，只有三类算：①解决难题的结论 + 可粘贴命令；②自己没处理好、来问过用户的（用户偏好 + 下次怎么做）；③搞砸的教训（错在哪、怎么避）。普通操作流水、进度清单不写。
+- 在**本工作区** `经验库.md` 的**最上面**追加一条，标题带日期（`## YYYY-MM-DD · 主题`）。
+- 写法：现象 → 原因 → 结论；**只写结论和可执行命令，不写过程流水账**。
+- 没有 `经验库.md` → 新建。
+- 同时确认本工作区有 **`AGENTS.md`**，且其中包含「开场先读 `经验库.md`」这一条 ——
+  这是新会话**自动加载**的钩子（DSH 首次请求自动注入 `AGENTS.md`）。没有就建。
 
-1. the conclusion of a hard problem, plus a command that can be pasted;
-2. something you handled badly and asked the user about — their preference, and
-   what to do next time;
-3. a mistake you made — what went wrong, how to avoid it.
+**写作规格（照这个写，别越写越长）**：
 
-Plain operation logs, "I did A then B" narration, and to-do lists do not belong
-here.
-
-**Writing spec:**
-
-| Item | Rule |
+| 项 | 规定 |
 |---|---|
-| Position | top of the file, newest first |
-| Length | ≤ 5 lines per entry, ≤ 120 characters per line |
-| Content | phenomenon → cause → conclusion, plus pasteable commands |
-| Merge | a repeated topic is folded into the existing entry, not duplicated |
-| Archive | past 60 entries or 60 KB, move the oldest 20 to `经验库-归档.md` and leave one summary line |
+| 位置 | 文件最上面，最新的一条在最前（读者从新到旧看） |
+| 长度 | 每条 ≤ 5 行；一行一件事，行 ≤ 120 字 |
+| 内容 | 只有「现象 / 原因 / 结论」和可直接粘贴的命令；不写「我先…又…」的过程 |
+| 合并 | 同一主题第二次出现 → **并进已有那条**，不要新建第二条 |
+| 归档 | 文件超过 **60 条或 60 KB** → 把最旧的 20 条移到 `经验库-归档.md`，主文件留一行汇总并指向归档 |
 
-Then confirm this workspace's `AGENTS.md` tells a new session to read `经验库.md`
-first — that line is the hook that makes the file load automatically on the next
-session's first request. Create or fix it if missing.
-
-If nothing this session qualifies, say "本次没有够格的经验" and stop. A short honest
-answer beats a padded entry.
-
-## Job `6` — workflow extraction
-
-The question is not "what happened" but "what would make the next run of this
-faster and less fragile". Capture a workflow only when the run **actually
-completed** — a half-finished attempt is not a workflow, it is an open item.
-
-First decide where it belongs:
-
-| The workflow is… | Put it in |
-|---|---|
-| useful in any project (a general technique) | a global skill: `~/.agents/skills/<name>/SKILL.md` |
-| specific to this workspace's stack or data | this workspace's `AGENTS.md` or a `.dsh/skills/<name>/SKILL.md` |
-| one-off, unlikely to recur | nowhere — say so |
-
-Then write it as steps someone can replay cold:
-
-```markdown
-## <workflow name>
-
-**When to use:** one sentence describing the trigger.
-**Prerequisites:** what must already exist (paths, accounts, services).
-
-1. <step — the exact command or action>
-2. <step>
-3. <verification: what you check to know it worked>
+一行样例：
+```
+## 2026-11-29 · 上传后 MD5 不一致
+- 现象：本地/远端 MD5 不同；原因：尾部换行差异；结论：逐字节前缀比对一致即可，不必重传。
 ```
 
-Rules for `6`:
+### 第 2 步：方法论上提到全局 skill（可选）
+- 只有当某条经验「**换到别的文件夹也成立**」时，才提炼进相关全局 skill 的 `reference/lessons.md`。
+- 拿不准 → 留在本工作区 `经验库.md`，**不要提升**（宁可漏提，不可污染别的目录）。
 
-- **Steps must be commands, not intentions.** `run X with --flag Y`, not "set up X".
-- **Include the verification step.** A workflow without a way to tell it worked is
-  a guess that survived once.
-- **Record the dead ends that cost time**, as one line each under a `Pitfalls`
-  heading. This is the part future readers need most.
-- **Do not copy the conversation.** The transcript is not the workflow.
-- If the run succeeded only by accident, say that instead of presenting luck as a
-  method.
+### 第 3 步：现状入库
+- 更新本文件夹的主文档（如有）里的经验/现状记录；不写「已完成/待办」进度清单。
+- 更新清单/台账（例：`青龙脚本\_已处理.json`），保证下次判重可用。
+- 临时文件、调试探针没清的，在这里列出来（要删还是留）。
 
-## Job 收尾 / 交接 — full close-out
-
-Do `4` and, when earned, `6`, then add the handoff note and the state update.
-
-### Step 0: identify the workspace
-Run `pwd`. Know which folder you are in and where its main document and ledger live.
-
-### Step 1: experience (as in job `4`)
-
-### Step 2: promote methods to a global skill (optional)
-Only when the lesson "holds in any folder". If unsure, leave it in the workspace
-log — under-promoting is better than polluting another directory.
-
-### Step 3: record current state
-Update the workspace's main document with the current state and any environment
-facts. Update ledgers or dedup manifests if the project keeps one. List temporary
-files and debug probes that were left behind and say whether they should be kept.
-
-### Step 4: handoff note (≤ 10 lines, experience only)
-In the project folder create `交接-<project>-YYYYMMDD.md` with two sections:
-
-```markdown
-# Handoff: <project> (YYYY-MM-DD)
-## Lessons
-## Key paths and commands
-```
-
-Only "phenomenon → cause → conclusion/command" and paths. Do **not** write goals,
-completed work or to-do lists — this is a lessons file, not a status report.
-
-### Step 5: closing message
-Give exactly four things:
-
-1. the files you wrote, as clickable paths;
-2. 3–5 lines of conclusions that survive the conversation;
-3. **the next opening line**, ready to copy, e.g.
-   > Read `<path>/交接-XXX-20261129.md` and continue with the remaining work.
-4. anything unverified or still open, stated plainly.
-
-## Acceptance test
-
-> Tomorrow, a model that never saw this conversation reads only the handoff note,
-> the workspace document and the related skill. Can it continue within 30 minutes?
-
-If not, go back and fill the gap.
-
-### Five checks before closing
-
-- [ ] the handoff note is ≤ 10 lines, two sections, no status list
-- [ ] every path and command in it exists and can be pasted (spot-check two)
-- [ ] the newest experience entry is at the top, ≤ 5 lines, a conclusion not a log
-- [ ] any ledger or dedup manifest is updated
-- [ ] the reply includes the next opening line and the open items
-
-**Why this works** — the load chain is deterministic:
+### 第 4 步：交接摘要（≤ 10 行，只写经验）
+在本项目文件夹生成 `交接-<项目>-YYYYMMDD.md`，只写两段：
 
 ```
-new session, first request
-  → DSH injects ~/.agents/AGENTS.md (global rules)
-  → DSH injects <workspace>/AGENTS.md (this folder's rules)
-  → those rules say "read 经验库.md and the newest 交接-*.md"
-  → the previous session's experience is in context automatically
+# 交接：<项目名>（YYYY-MM-DD）
+## 经验
+## 关键路径与命令
 ```
 
-So two things must be true when you close: the workspace `AGENTS.md` tells the next
-session to read those files, and those files exist and are current.
+只写「现象 → 原因 → 结论/命令」和路径。**不写目标、已完成、待办这类进度清单**（用户明确要求：收尾只记经验）。
 
-## Do not
+> 用户明确要求：**不写任何外部记忆服务**。收尾只落文件，不调用任何记忆接口。
 
-- archive the whole conversation — too long, nobody reads it, it costs tokens
-- copy history for the sake of being complete
-- narrate "first I did A, then B"
-- invent lessons or workflows when there are none
-- present a lucky success as a repeatable method
-- delete anything the user has not confirmed — record state, do not clean up
+## 最后给用户的消息
 
-## Template
+只给四样东西：
+
+1. 这次写了哪些文件（完整路径，可点开）
+2. 3~5 行「关掉也丢不掉」的结论
+3. **下次开场白**（可直接复制），例如：
+   > 读 `E:\Work\服务器\交接-XXX-20261129.md` 和 `qinglong-script-flow` 技能，接着做剩下的 XX
+4. 如果有不确定/未闭环的地方，明确标出来（别假装都做完了）
+
+## 验收标准
+
+> 明天换一个**完全没参与过这张对话**的模型，只读三份东西：交接摘要 + 工作区主文档 + 相关 skill，能不能 30 分钟内接上并继续？
+
+不能 → 回去补，别关。
+
+### 关会话前的 5 条自检（逐条核对，有一条不过就不许说「收尾完成」）
+
+- [ ] 交接摘要 ≤ 10 行，两段（经验 + 关键路径），没有进度清单
+- [ ] 交接里出现的每个路径 / 命令，都真的存在且能粘贴执行（抽查 2 条）
+- [ ] 经验库最新一条在**最上面**，≤ 5 行，写的是「结论」不是「流水账」
+- [ ] 台账/清单已更新（例：`青龙脚本\_已处理.json`），下次判重不会重复劳动
+- [ ] 汇报里给了「下次开场白」（可直接复制）和「未闭环项」，没假装都做完了
+
+**自动加载链路（这是效果成立的关键）**：
+
+```
+新会话首次请求
+  → DSH 自动注入 ~/.agents/AGENTS.md（全局规则）
+  → DSH 自动注入 <工作区>/AGENTS.md（本目录规则）
+  → 其中要求"先读 经验库.md + 最新的交接-*.md"
+  → 于是上一个会话的经验自动进入上下文
+```
+
+所以收尾时**必须**保证这两点成立：
+
+1. 工作区 `AGENTS.md` 里写了「开场先读 `经验库.md` 和最新 `交接-*.md`」；
+2. `经验库.md` 和交接文件**真的存在且是最新的**。
+
+这两条不依赖任何外部服务，是确定性的。
+
+## 不要做
+
+- 不要把整段对话存档（太长、没人读、还费 token）
+- 不要为「完整」抄一遍历史
+- 不要写「我先做了 A 又做了 B」的过程流水账
+- 没有新经验时不要硬造 lessons 条目
+- 不要删用户还没确认的东西（只记录状态，不擅自清理）
+
+## 模板
 
 `templates/交接模板.md`

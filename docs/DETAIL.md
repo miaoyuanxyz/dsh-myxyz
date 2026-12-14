@@ -3,6 +3,23 @@
 What this bundle is, how each part works, and where its edges are. If you only
 want to install it, read `README.md`.
 
+## 0.2.0 — what changed
+
+- Requires DSH `^0.3.0-rc.1` (0.1.0 declared `>=0.2.2-0 <0.3.0-0` and is
+  refused by 0.3.x hosts). Verified against a live 0.3.0-rc.1 desktop install.
+- Bundled defaults for global memory: `lib/default-memory.json` seeds the 20
+  rules (16 must + 4 forbidden) on a fresh install; an existing
+  `~/.agents/global-memory.json` always wins. See *Global memory* below.
+- Search upgraded to three engines (2026-12-14 field-tested): Bing zh-CN +
+  en-US concurrently, plus Baidu for Chinese queries with So.com as backup,
+  with a relevance filter that drops filler/fallback pages Bing returns for
+  obscure terms. The engine layer moved to `lib/search-engines.js`.
+- `desktop_*` prefers PowerShell 7 (`pwsh.exe`) when installed, falling back
+  to Windows PowerShell 5.1; the worker was verified against both hosts.
+- The bundled skill set grew from 2 to 8: `web-research`,
+  `session-handoff`, `context-budget`, `ponytail`, `playwright-cli`,
+  `server-ssh`, `douyin-open-cli`, `qinglong-script-flow`.
+
 ## Shape of the package
 
 ```
@@ -20,12 +37,13 @@ lib/desktop.js             desktop_* tools (Windows UI Automation)
 lib/desktop/*.ps1          the PowerShell worker that does the actual work
 lib/effort.js              reasoning_effort tool
 lib/search.js              web_search_multi tool
+lib/search-engines.js      Bing / Baidu / So.com engine layer + relevance filter
+lib/default-memory.json     bundled default rules for fresh installs
 lib/notify-sound.js        sound + system-notification reminders
 lib/define-tool.js         parameter-DSL → JSON Schema, so no dependency on dsh-tools
 lib/http.js                loopback-only trust check + JSON helpers for every route
 lib/restart.js             restart route + detached helper
-skills/web-research/       bundled skill
-skills/session-handoff/    bundled skill
+skills/<name>/SKILL.md     eight bundled skills (see README)
 ```
 
 Plugin state lives under `<dshHome>/myxyz/`: the vision download scratch space,
@@ -35,7 +53,7 @@ a button in the Workspaces page.
 The one deliberate exception is **global memory**, which lives in
 `~/.agents/global-memory.json` — outside this plugin's data directory. Rules are
 the user's long-lived asset, not plugin state: keeping them there means
-uninstalling the plugin does not delete 18 hand-written rules, and a user moving
+uninstalling the plugin does not delete hand-written rules, and a user moving
 from another bundle that wrote the same path keeps them instead of silently
 starting empty. An earlier build of this bundle used the per-plugin path; it is
 still read as a fallback when the shared file does not exist, and the first edit
