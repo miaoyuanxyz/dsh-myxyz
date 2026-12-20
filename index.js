@@ -4,16 +4,17 @@
  * What this row adds:
  *  1. Global memory — rules the user maintains in Settings → Memory, injected
  *     into every agent's system prompt (lib/global-memory.js).
- *  2. Bundled skills — eight of them (search discipline, session close-out,
-     context budgeting, coding discipline, browser CLI, server ops, Douyin
-     automation, Qinglong scripts), registered through the skill provider seam
-     so they never land in the user's skill directory.
+ *  2. Bundled skills — nine of them (search discipline, session close-out,
+ *     context budgeting, coding discipline, browser CLI, server ops, Douyin
+ *     automation, Qinglong scripts, plugin release), registered through the
+ *     skill provider seam so they never land in the user's skill directory.
  *  3. Desktop tools (`desktop_*`) over Windows UI Automation (lib/desktop.js).
  *  4. Local vision (`vision_read`) over a local llama.cpp server (lib/vision.js).
  *  5. `reasoning_effort` — read and switch the session's reasoning effort
  *     (lib/effort.js).
- *  6. `web_search_multi` — two-market concurrent Bing search returning citable
- *     sources (lib/search.js).
+ *  6. `web_search_multi` — five keyless AI search sources plus Bing/Baidu,
+ *     weighted RRF fusion, per-source diagnostics, and npm/GitHub vertical
+ *     search (lib/search.js, lib/search-engines.js, lib/search-keyless.js).
  *  7. Sound and system-notification reminders (lib/notify-sound.js), which
  *     declares its own `webServer` dependency and stays inert without one.
  *
@@ -62,7 +63,7 @@ const BUNDLED_SKILL_RANK = 600
 function toolHints() {
   const lines = [
     '## dsh-myxyz tools',
-    '- `web_search_multi`: prefer it over the built-in `web_search` when you need citable sources. For Chinese queries it queries Bing in two markets plus Baidu (with So.com as backup) concurrently, filters out irrelevant filler pages, and returns a deduplicated list of sources; follow up with `web_fetch` for page text.',
+    '- `web_search_multi`: prefer it over the built-in `web_search` when you need citable sources. It queries five keyless AI sources concurrently (Exa, Tavily, Keenable, Firecrawl, AnySearch), plus Bing RSS and Baidu, merges them with weighted RRF after URL deduplication, reports each source\'s hit count and failure reason, and returns a citable list (title / url / snippet / engine). Use `source:"npm"` to find packages/DSH plugins and `source:"github"` to find repositories. Follow up with `web_fetch` for page text.',
     '- `vision_read`: reads an image with a local model. Use `mode=ocr` for screenshots and dense text, `mode=ui` for interface elements, `precise=true` when small Chinese text must be exact. If it says the model is missing, point the user at Settings → Local vision.',
     '- `reasoning_effort`: reads and switches this session\'s reasoning effort. Switch only when the route declares the effort; a rejection is final, do not retry it.',
   ]

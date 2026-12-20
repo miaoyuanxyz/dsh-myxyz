@@ -55,7 +55,7 @@ detach [--close-tabs]   # 断开 attach 的会话；别用 close 关用户的 Ch
 ## 纪律
 
 1. **先 snapshot/find 再点**，ref 只对当前页面状态有效；导航后要重新取。
-2. **截图必须自己看**：拍完用 `vision_read` 读图验收，不能只看 DOM 就宣布成功。
+2. **截图必须自己看**：拍完用 `read_image` 直接看截图验收（模型已支持图像输入；只要文字时可用 `vision_read` 走本地 OCR），不能只看 DOM 就宣布成功。
 3. **不要 `close` 用户的浏览器**：attach 会话收尾用 `detach`；`--close-tabs` 只关本会话标签。
 4. **登录态**：headless 的临时 profile 没有 cookie；要登录就 attach，别让用户重新扫码。
 5. **输出落盘**：快照默认写 `.playwright-cli\`，截图给绝对路径；临时文件放当前工作区 `.tmp\`。

@@ -3,6 +3,33 @@
 What this bundle is, how each part works, and where its edges are. If you only
 want to install it, read `README.md`.
 
+## 2026-12-20 — what changed
+
+- Synced the bundled default global-memory rules with the active, trimmed
+  usage set: 9 rules (7 must + 2 forbidden), replacing the 20-rule set
+  (16 + 4). Existing user files still win; only fresh installs see the seed.
+- Rebuilt `web_search_multi` as a multi-source search tool (same orchestration
+  currently used by the author's local kit):
+  - five keyless AI sources queried concurrently — Exa (MCP), Tavily,
+    Keenable, Firecrawl and AnySearch;
+  - Bing RSS for each market plus a filler-word-free short query, and Baidu
+    for Chinese queries; 360/So.com is only tried when every main source is empty;
+  - URL-normalised dedupe and weighted RRF fusion; literal relevance filtering
+    applies only to scraped SERP sources, never to AI sources;
+  - per-source diagnostics (`providers`: hit count, elapsed ms, error reason)
+    and a `source` parameter for vertical npm (npmmirror) or GitHub searches;
+  - new modules `lib/search-keyless.js` (keyless providers + npm/GitHub) and
+    the rewritten `lib/search-engines.js` (Bing RSS / Baidu / relevance).
+- Refreshed the bundled `web-research` skill to the five-source channel table
+  and today's retrieval discipline; updated `playwright-cli` to verify
+  screenshots with native image reading first, OCR only when text is needed.
+- Added the ninth bundled skill: `dsh-plugin-release` (the one-command release
+  workflow distilled from the author's own publishing runs).
+- Not ported: the author's machine-specific removals of `desktop_*` and the
+  Qwen3-VL local-vision installer. Official Computer Use and model-native image
+  input cover those in a current host, but this bundle's Windows desktop tools
+  and optional local vision remain useful to text-only models and older hosts.
+
 ## 0.2.0 — what changed
 
 - Requires DSH `^0.3.0-rc.1` (0.1.0 declared `>=0.2.2-0 <0.3.0-0` and is
@@ -36,14 +63,15 @@ lib/paddle_ocr.py          OCR bridge (RapidOCR / PP-OCRv6)
 lib/desktop.js             desktop_* tools (Windows UI Automation)
 lib/desktop/*.ps1          the PowerShell worker that does the actual work
 lib/effort.js              reasoning_effort tool
-lib/search.js              web_search_multi tool
-lib/search-engines.js      Bing / Baidu / So.com engine layer + relevance filter
+lib/search.js              web_search_multi orchestration (AI sources + Bing/Baidu, RRF fusion)
+lib/search-keyless.js      Exa / Tavily / Keenable / Firecrawl / AnySearch + npm / GitHub
+lib/search-engines.js      Bing RSS / Baidu / So.com engine layer + relevance filter
 lib/default-memory.json     bundled default rules for fresh installs
 lib/notify-sound.js        sound + system-notification reminders
 lib/define-tool.js         parameter-DSL → JSON Schema, so no dependency on dsh-tools
 lib/http.js                loopback-only trust check + JSON helpers for every route
 lib/restart.js             restart route + detached helper
-skills/<name>/SKILL.md     eight bundled skills (see README)
+skills/<name>/SKILL.md     nine bundled skills (see README)
 ```
 
 Plugin state lives under `<dshHome>/myxyz/`: the vision download scratch space,

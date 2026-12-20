@@ -9,7 +9,9 @@ English | [中文](README.zh.md)
 **Settings → Memory**
 Long-lived rules in two buckets, *always do* and *never do*, injected into the system prompt of every session in every workspace. Edit them in the UI; a change applies on the next message, no restart.
 
-The bundle ships with a default rule set baked in (`lib/default-memory.json`).
+The bundle ships with a default rule set baked in (`lib/default-memory.json`:
+9 rules — 7 *always do* + 2 *never do*, synced on 2026-12-20 with the trimmed
+set in active use).
 On a fresh install, where no rule file exists yet, those defaults serve
 immediately — a new DSH plus this plugin behaves like the machine it came
 from, with no setup. They are a seed, not a cage: a user's own file always
@@ -54,11 +56,11 @@ Nine `desktop_*` tools on Windows — window list, UI Automation tree, screensho
 
 **Also**
 
-- `web_search_multi` — Bing in two markets concurrently, plus Baidu and So.com for Chinese queries; deduplicated, filtered for relevance, returns citable sources.
+- `web_search_multi` — queries five keyless AI sources concurrently (Exa, Tavily, Keenable, Firecrawl, AnySearch), plus Bing RSS (both markets + a filler-word-free short query) and Baidu; deduplicates by normalised URL, fuses with weighted RRF, and reports each source's hit count and failure reason. `source:"npm"` finds packages, `source:"github"` finds repositories.
 - `reasoning_effort` — read and switch the current session's reasoning effort.
 - Sound and system-notification reminders when a task finishes, asks a question, needs approval or fails.
 - A *Restart* entry in the desktop account menu.
-- Eight bundled skills: `web-research`, `session-handoff`, `context-budget`, `ponytail`, `playwright-cli`, `server-ssh`, `douyin-open-cli`, `qinglong-script-flow`.
+- Nine bundled skills: `web-research`, `session-handoff`, `context-budget`, `ponytail`, `playwright-cli`, `server-ssh`, `douyin-open-cli`, `qinglong-script-flow`, `dsh-plugin-release`.
 - Removes the blank space the chat leaves below the last message, and fixes the inverted running/done status colours.
 
 ## Install

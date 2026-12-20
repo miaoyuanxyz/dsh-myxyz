@@ -9,7 +9,7 @@
 **设置 → 全局记忆**
 「必须做」「禁止做」两组长期规则，注入每个会话、每个工作区的系统提示。在界面里改完，下一条消息就生效，不用重启。
 
-插件自带一份出厂默认规则（`lib/default-memory.json`，20 条：16 必须做 + 4 禁止做）。全新安装、还没有任何规则文件时，这些默认值直接生效——新 DSH 装上这个插件，行为习惯立刻和原来的机器一致，零配置。它只是种子：用户自己的规则文件永远优先、绝不覆盖；第一次编辑时，完整规则集（含默认条目）落盘到 `~/.agents/global-memory.json`，从此就是你的文件。
+插件自带一份出厂默认规则（`lib/default-memory.json`，9 条：7 必须做 + 2 禁止做，2026-12-20 与当前使用中的精简版同步）。全新安装、还没有任何规则文件时，这些默认值直接生效——新 DSH 装上这个插件，行为习惯立刻和原来的机器一致，零配置。它只是种子：用户自己的规则文件永远优先、绝不覆盖；第一次编辑时，完整规则集（含默认条目）落盘到 `~/.agents/global-memory.json`，从此就是你的文件。
 
 **设置 → 工作区**
 DSH 本来就会加载 `<工作区>/AGENTS.md` 和 `<工作区>/.dsh/skills` 下的技能，但没给创建和维护它们的入口。这一页列出所有已注册工作区，显示有没有人格、经验库和技能，并且就地创建或编辑：
@@ -41,11 +41,11 @@ Windows 上的九个 `desktop_*` 工具：窗口清单、UI 元素树、截图�
 
 **其他**
 
-- `web_search_multi`：中文查询并发查 Bing（中英双市场）+ 百度（360 兜底），去重并过滤与查询无关的兜底推荐页，返回可引用的源清单。
+- `web_search_multi`：并发查询 Exa、Tavily、Keenable、Firecrawl、AnySearch 五个免 key AI 搜索源，再以 Bing RSS（中英市场 + 去填充词短查询）与百度补充；按 URL 归一化去重、加权 RRF 融合，返回可引用的源清单，并逐源报告命中数与失败原因。`source:"npm"` 查 npm 包，`source:"github"` 查 GitHub 仓库。
 - `reasoning_effort`：查看并切换当前会话的推理档位。
 - 任务完成、提问、请求授权、出错时的声音与系统通知。
 - 桌面版左下角账号菜单里的「重新启动」。
-- 八个内置技能：`web-research`、`session-handoff`、`context-budget`、`ponytail`、`playwright-cli`、`server-ssh`、`douyin-open-cli`、`qinglong-script-flow`。
+- 九个内置技能：`web-research`、`session-handoff`、`context-budget`、`ponytail`、`playwright-cli`、`server-ssh`、`douyin-open-cli`、`qinglong-script-flow`、`dsh-plugin-release`。
 - 去掉对话末尾和输入框之间的空白，并纠正运行中/已完成的状态色。
 
 ## 安装
