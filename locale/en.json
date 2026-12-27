@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "dsh-myxyz: global memory, per-workspace personas, desktop control, local vision",
-    "description": "One bundle for the pieces DeepSeek Harness leaves out: global rules (always do / never do) with bundled defaults that apply on a fresh install, injected into every workspace; a persona / experience log / skills page for each workspace; nine bundled skills; multi-source search (five keyless AI sources + Bing/Baidu + npm/GitHub vertical search); Windows desktop tools (screenshot, UI Automation tree, click, type, scroll, drag); local vision (Qwen3-VL reading plus PP-OCRv6 exact transcription); a reasoning-effort switch, sound reminders, and a restart entry in the desktop account menu.",
+    "title": "dsh-myxyz · the DSH plugin that chimes, restarts in a click and browses headless-first: sound cues, avatar-menu Restart, global memory and a GitHub-only proxy",
+    "description": "A pocketful of daily wins for DeepSeek Harness. It chimes when the work is done: distinct sounds and system notifications for finished answers, questions waiting for your call, approval requests and errors, with preview, modes and mute. Changed a setting or a plugin? One click on Restart in the bottom-left avatar menu reloads it. The starter memory carries a headless-first browser habit: do the quiet work in the background, ask before opening a window, and attach to the Chrome you are already using when you need to scan or see the result. Send just 4 to fold this session's lessons and reusable commands into the current workspace's 经验库.md, 7 to chat with the relevant experience located, or 6 to turn a proven flow into a skill. A single-page global memory takes effect across every workspace on your next message. On Windows, a bundled GitHub-only proxy sends just GitHub domains through WARP, automatic inside DSH, with one-click browser acceleration. Plus a short letter from the author on first enable.",
     "detail": "docs/DETAIL.md"
   }
 }

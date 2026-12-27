@@ -1,22 +1,12 @@
 /**
  * Client half of dsh-myxyz.
  *
- * 1. 去掉最后一轮对话与输入框之间的预留空白（官方没暴露这个设置项）。
- * 2. 把 Claude Style 皮肤的任务状态色倒过来：运行中=蓝色、已完成=灰色
- *    （皮肤默认是运行中灰、已完成蓝，反直觉）。
- * 3. 在左下角「账号菜单」里加一项「重新启动」——与「设置」「意见反馈」
- *     「退出登录」同一行规格。官方 AccountMenu 的条目是硬编码数组、没有给插件
- *     留条目插槽，所以这里在菜单打开的那一刻，把官方条目克隆一份改成我们的动作
- *    插进去；菜单关闭时随门户一起消失，不常驻 DOM。
- * 4. Settings → Memory: "always do" / "never do" rules, edited here and
- *    persisted plus injected by the host half (lib/global-memory.js).
- * 5. Settings → Workspaces: a persona, an experience log and skills per
- *    workspace (host half lib/workspace-profile.js).
- * 6. Settings → Local vision: reports which runtime pieces are missing and
- *    offers a copy-paste setup prompt for an agent.
- *
- * 另外保留一个结构探针（由 host 的 probe.json 开关控制），把真实菜单 DOM
- * 快照回传落盘，用来校准选择器 —— 默认关闭。
+ * 1. 左下角「账号菜单」里的「重新启动」（官方菜单没留插件插槽，菜单打开时克隆
+ *    一条官方条目改成我们的动作；只在桌面壳显示）。
+ * 2. 设置 → 全局记忆：必须做 / 禁止做两组规则，宿主负责落盘与注入。
+ * 3. 启用后的一封信（shell.overlay），每个信件版本只弹一次。
+ * 4. 设置 → 通用里的「GitHub 专用代理」一行：浏览器加速开关（系统 PAC + 登录自启）。
+ * 5. 声音提醒：内置 dsh-notify-sound-plus 的客户端部分（见下）。
  */
 window.__ModuleLoader__.load({
   id: 'dsh-myxyz',
@@ -39,66 +29,26 @@ window.__ModuleLoader__.load({
     const FAIL_LABEL = LANG === 'zh' ? '重启失败（见日志）' : 'Restart failed (see logs)'
 
     // ---------------------------------------------------------------- 样式
-    // 聊天视图在一轮对话结束后，会给末尾的 [data-chat-turn-spacer] 写入一个
-    // 内联 height 作为「底部留白」。副作用是任务结束后最后一条消息和输入框
-    // 之间会空出一大段。DSH 没有暴露控制它的设置项，这里强制归零。
+    // 插件自己注入的 CSS：来信、全局记忆页、GitHub 代理行。
     const CSS = [
-      '/* dsh-myxyz: 去掉最后一条消息与输入框之间的预留空白 */',
-      '[data-chat-turn-spacer] {',
-      '  height: 0 !important;',
-      '}',
-      '/* dsh-myxyz: Claude Style 任务状态色互换——运行中用蓝、已完成用灰 */',
-      'body[data-dsh-claude-style] {',
-      '  --dsh-claude-status-running: #2a78d6 !important;',
-      '  --dsh-claude-status-unread: #898781 !important;',
-      '}',
-      '',
-      '/* dsh-myxyz: Settings → Workspaces and → Local vision */',
-      '.dsh-wb-list { display: flex; flex-direction: column; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-1); overflow: hidden; }',
-      '.dsh-wb-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 0.5px solid var(--dsw-alias-border-l2); }',
-      '.dsh-wb-row:first-child { border-top: none; }',
-      '.dsh-wb-row:hover { background: var(--dsw-alias-interactive-bg-hover); }',
-      '.dsh-wb-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }',
-      '.dsh-wb-name { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--dsw-alias-label-primary); }',
-      '.dsh-wb-path { font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-      '.dsh-wb-badges { display: flex; flex-wrap: wrap; gap: 4px; flex: none; }',
-      '.dsh-wb-badge { padding: 1px 6px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }',
-      '.dsh-wb-badge.on { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent); color: var(--dsw-alias-state-business-primary); }',
-      '.dsh-wb-editor { display: flex; flex-direction: column; gap: 8px; }',
-      '.dsh-wb-code { box-sizing: border-box; width: 100%; min-height: 240px; padding: 10px 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 18px; resize: vertical; }',
-      '.dsh-wb-code:focus { outline: none; border-color: var(--dsw-alias-state-business-primary); }',
-      '.dsh-wb-tabs { display: flex; flex-wrap: wrap; gap: 6px; }',
-      '.dsh-wb-tab { box-sizing: border-box; height: 28px; padding: 0 10px; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; cursor: pointer; }',
-      '.dsh-wb-tab.active { border-color: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-state-business-primary); }',
-      '.dsh-wb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }',
-      '.dsh-wb-check { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 0.5px solid var(--dsw-alias-border-l2); font-size: 13px; line-height: 20px; }',
-      '.dsh-wb-check:last-child { border-bottom: none; }',
-      '.dsh-wb-check .ok { color: var(--dsw-alias-state-business-primary); }',
-      '.dsh-wb-check .no { color: var(--dsw-alias-state-error-primary); }',
-      '.dsh-wb-detail { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-1); }',
-      '.dsh-wb-prompt { box-sizing: border-box; width: 100%; min-height: 140px; padding: 10px 12px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 17px; resize: vertical; }',
-      '.dsh-wb-plan { display: flex; flex-direction: column; gap: 6px; }',
-      '.dsh-wb-plan-row { display: flex; align-items: baseline; gap: 8px; font-size: 12px; line-height: 18px; }',
-      '.dsh-wb-plan-name { flex: 1; min-width: 0; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-      '.dsh-wb-plan-size { flex: none; color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; }',
-      '.dsh-wb-plan-total { display: flex; align-items: baseline; gap: 8px; padding-top: 6px; border-top: 0.5px solid var(--dsw-alias-border-l2); font-size: 13px; }',
-      '.dsh-wb-plan-total b { color: var(--dsw-alias-label-primary); font-variant-numeric: tabular-nums; }',
-      '.dsh-wb-opts { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }',
-      '.dsh-wb-opt { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dsw-alias-label-secondary); }',
-      '.dsh-wb-opt select { height: 28px; padding: 0 6px; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; }',
-      '.dsh-wb-warn { margin: 0; padding: 8px 10px; border-radius: var(--dsw-radius-md); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }',
-      '.dsh-wb-bar { position: relative; height: 8px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); overflow: hidden; }',
-      '.dsh-wb-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--dsw-alias-state-business-primary); transition: width .3s ease; }',
-      '.dsh-wb-bar-fill.indeterminate { width: 30% !important; animation: dshwb-slide 1.2s ease-in-out infinite; }',
-      '@keyframes dshwb-slide { 0% { left: -30% } 100% { left: 100% } }',
-      '.dsh-wb-metrics { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; }',
-      '.dsh-wb-log { box-sizing: border-box; width: 100%; max-height: 180px; overflow-y: auto; margin: 0; padding: 8px 10px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-tertiary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 17px; white-space: pre-wrap; word-break: break-all; }',
-      '.dsh-wb-phase { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 18px; }',
-      '.dsh-wb-phase.done { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent); color: var(--dsw-alias-state-business-primary); }',
-      '.dsh-wb-phase.failed { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); color: var(--dsw-alias-state-error-primary); }',
-      '.dsh-wb-toggle { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 12px; cursor: pointer; padding: 4px 0; }',
-      '.dsh-wb-toggle:hover { color: var(--dsw-alias-label-primary); }',
-      '',
+      '/* dsh-myxyz: first-run letter */',
+      '.dsh-letter-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; background: rgba(0, 0, 0, .42); pointer-events: auto; }',
+      '.dsh-letter-card { width: min(560px, 100%); max-height: min(82vh, 760px); overflow: auto; padding: 28px 30px 22px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 16px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); box-shadow: 0 18px 60px rgba(0, 0, 0, .28); box-sizing: border-box; }',
+      '.dsh-letter-kicker { font-size: 11px; line-height: 16px; letter-spacing: .12em; color: var(--dsw-alias-label-tertiary); }',
+      '.dsh-letter-title { margin: 4px 0 14px; font-size: 22px; line-height: 30px; font-weight: 650; }',
+      '.dsh-letter-p { margin: 0 0 12px; font-size: 14px; line-height: 24px; white-space: pre-wrap; word-break: break-word; }',
+      '.dsh-letter-sign { margin: 4px 0 0; font-size: 13px; line-height: 22px; text-align: right; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; }',
+      '.dsh-letter-actions { display: flex; justify-content: flex-end; margin-top: 16px; }',
+      '/* dsh-myxyz: Settings → General → GitHub proxy row */',
+      '.dsh-gp-row { display: flex; flex-direction: column; gap: 10px; padding: 16px 0; border-bottom: 0.5px solid var(--dsw-alias-border-l2); }',
+      '.dsh-gp-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }',
+      '.dsh-gp-title { flex: 1; min-width: 120px; font-size: 14px; line-height: 22px; color: var(--dsw-alias-label-primary); }',
+      '.dsh-gp-hint { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }',
+      '.dsh-gp-meta { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }',
+      '.dsh-gp-error { font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-error-primary); word-break: break-word; }',
+      '.dsh-gp-btn { box-sizing: border-box; height: 28px; padding: 0 10px; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; cursor: pointer; }',
+      '.dsh-gp-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }',
+      '.dsh-gp-btn:disabled { opacity: .4; cursor: default; }',
       '/* dsh-myxyz: 设置 → 全局记忆 */',
       '.dsh-gm-section { display: flex; flex-direction: column; gap: 14px; max-width: 720px; color: var(--dsw-alias-label-primary); }',
       '.dsh-gm-head { display: flex; flex-direction: column; gap: 6px; }',
@@ -139,7 +89,6 @@ window.__ModuleLoader__.load({
       '.dsh-gm-note { margin: 6px 0 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); word-break: break-all; }',
       '.dsh-gm-error { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 8px 0; }',
       '',
-      
     ].join('\n')
 
     function installStyle() {
@@ -233,8 +182,6 @@ window.__ModuleLoader__.load({
      * @returns {Element | null} 选中的触发器。
      */
     function pickTrigger(list) {
-      const skin = document.querySelector('.dsh-claude-account-btn')
-      if (skin !== null) return skin
       const host = document.querySelector(TRIGGER)
       if (host !== null) return host
       const sorted = [...list].sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)
@@ -279,8 +226,8 @@ window.__ModuleLoader__.load({
     /**
      * 复制一条官方条目，改成我们自己的动作行。
      *
-     * 克隆而不是手写：官方的内边距、圆角、hover、焦点环、以及皮肤给条目加的
-     * data-dsh-claude-part 装饰都在克隆体里，外观因此和「设置」严格一致。
+     * 克隆而不是手写：官方的内边距、圆角、hover、焦点环都在克隆体里，
+     * 外观因此和「设置」严格一致。
      * @param {Element} seedWrap - 官方条目的外层包装。
      * @param {() => void} onPress - 点击回调。
      * @returns {Element | null} 新条目。
@@ -474,8 +421,6 @@ window.__ModuleLoader__.load({
         at: new Date().toISOString(),
         href: location.href,
         markers: {
-          skinButton: document.querySelectorAll('.dsh-claude-account-btn').length,
-          skinInject: document.querySelectorAll('.dsh-claude-account-inject').length,
           menus: document.querySelectorAll('[role="menu"]').length,
           accountTrigger: document.querySelectorAll(TRIGGER).length,
         },
@@ -874,740 +819,197 @@ window.__ModuleLoader__.load({
         locale: MEMORY_NS,
       }, GlobalMemorySection))
     }
-// ------------------------------------------------- 设置 → 工作区（人格 / 经验 / 技能）
+    // ------------------------------------------------- 启用后的一封信
 
-    /** 工作区页的字典命名空间。 */
-    const WS_NS = 'myxyz.workspaces'
+    /** 信封正文（中文）。 */
+    const LETTER_ZH = [
+      '你好，我是 dsh-myxyz 的作者。',
+      '谢谢你装上这个小插件。信不长，说几件我建议你试试的事。',
+      '第一，左下角头像菜单里多了一个「重新启动」。改了设置、换了插件，想让它重新加载，点这里就行。',
+      '第二，答案写完、需要你拍板、请求授权或者出错时，它会有不同的提示音和系统通知。不喜欢的话，在 设置 → 通用 → 声音提醒 里调。',
+      '第三，聊完之后如果这段对话里有值得留下的经验或教训，在输入框里只发一个「4」。DSH 会把它们整理进当前工作区的 经验库.md。不是每段对话都要存，有东西才发。',
+      'GitHub 专用代理默认加速 DSH 里的 GitHub 访问；想让浏览器也走它，到 设置 → 通用 里打开「GitHub 专用代理」。',
+      '用着有问题，或者想聊插件的事，联系我：19825433641。',
+      '祝你用得顺手。',
+      '—— dsh-myxyz 作者',
+    ]
 
-    /** 中文文案。 */
-    const WS_ZH = {
-      nav: '工作区',
-      title: '工作区',
-      intro: '每个工作区有自己的人格、经验库和技能。这些文件由 DSH 原生加载：AGENTS.md 进入系统提示，.dsh/skills 进入技能目录。只有本工作区能看到它们。',
-      empty: '还没有已注册的工作区。先在侧边栏打开一个文件夹。',
-      loading: '读取中…',
-      refresh: '刷新',
-      back: '返回列表',
-      init: '一键初始化',
-      persona: '人格',
-      experience: '经验库',
-      skills: '技能',
-      noSkills: '还没有工作区技能',
-      newSkill: '新建技能',
-      skillName: '技能名（小写字母与连字符）',
-      handoff: '生成交接',
-      project: '项目名',
-      save: '保存',
-      cancel: '取消',
-      saved: '已保存',
-      created: '已创建：',
-      failed: '操作失败',
-      handoffs: '交接记录',
-    }
-
-    /** 英文文案。 */
-    const WS_EN = {
-      nav: 'Workspaces',
-      title: 'Workspaces',
-      intro: 'Every workspace keeps its own persona, experience log and skills. DeepSeek Harness loads them natively: AGENTS.md goes into the system prompt and .dsh/skills into the skill catalog. They apply to this folder only.',
-      empty: 'No workspace registered yet. Open a folder in the sidebar first.',
-      loading: 'Loading…',
-      refresh: 'Refresh',
-      back: 'Back',
-      init: 'Initialize',
-      persona: 'Persona',
-      experience: 'Experience',
-      skills: 'Skills',
-      noSkills: 'No workspace skills yet',
-      newSkill: 'New skill',
-      skillName: 'skill-name (lowercase and dashes)',
-      handoff: 'Create handoff',
-      project: 'Project name',
-      save: 'Save',
-      cancel: 'Cancel',
-      saved: 'Saved',
-      created: 'Created: ',
-      failed: 'Operation failed',
-      handoffs: 'Handoffs',
-    }
+    /** Letter body (English). */
+    const LETTER_EN = [
+      'Hi, I am the author of dsh-myxyz.',
+      'Thank you for installing this small plugin. This is a short note with a few things I suggest trying.',
+      'First, there is a new "Restart" item in the account menu at the bottom left. After changing settings or plugins, click it to reload.',
+      'Second, you get distinct sounds and system notifications when an answer finishes, a question needs your call, an approval is requested, or something errors. If they are not your thing, tune them under Settings → General → Sound reminders.',
+      'Third, when a conversation has a lesson worth keeping, send just "4" in the input box. DSH writes it into the current workspace\'s 经验库.md. Not every conversation needs saving; keep only what is worth keeping.',
+      'The GitHub-only proxy speeds up GitHub access inside DSH by default. To use it in your browser too, open "GitHub-only proxy" under Settings → General.',
+      'If something is not working, or you want to talk about the plugin, reach me at 19825433641.',
+      'Enjoy.',
+      '— the dsh-myxyz author',
+    ]
 
     /**
-     * Settings → Workspaces: list every registered workspace, then edit its
-     * persona, experience log, handoff notes and skills in place.
-     * @param {{ t?: (key: string) => string }} props - Slot translation function.
-     * @returns {object} Section element.
+     * 启用后的一次性来信。宿主记录已读的版本号，客户端只在 /letter 返回
+     * show=true 时渲染；点「我知道了」之后同一版本不会再出现。
+     * @returns {object | null} 弹层元素。
      */
-    function WorkspacesSection(props) {
-      const t = props !== undefined && props !== null && typeof props.t === 'function'
-        ? props.t
-        : (key) => WS_ZH[key] ?? key
-      const [list, setList] = React.useState(null)
-      const [failed, setFailed] = React.useState(false)
-      const [current, setCurrent] = React.useState(null)
-      const [detail, setDetail] = React.useState(null)
-      const [editing, setEditing] = React.useState(null)
-      const [draft, setDraft] = React.useState('')
-      const [status, setStatus] = React.useState(null)
-      const [busy, setBusy] = React.useState(false)
-      const [skillName, setSkillName] = React.useState('')
-      const [project, setProject] = React.useState('')
+    function LetterModal() {
+      const [letter, setLetter] = React.useState(null)
+      const [hidden, setHidden] = React.useState(false)
 
-      /**
-       * Reload the workspace list.
-       * @returns {Promise<void>} Done.
-       */
-      async function loadList() {
-        const result = await call('/workspaces')
-        if (result !== null && Array.isArray(result.workspaces)) {
-          setList(result.workspaces)
-          setFailed(false)
-        } else {
-          setList([])
-          setFailed(true)
-        }
-      }
-
-      React.useEffect(() => { void loadList() }, [])
-
-      /**
-       * Open one workspace's detail panel.
-       * @param {object} workspace - Row from the list.
-       * @returns {Promise<void>} Done.
-       */
-      async function openWorkspace(workspace) {
-        setCurrent(workspace)
-        setEditing(null)
-        setStatus(null)
-        const result = await call('/workspaces?path=' + encodeURIComponent(workspace.path))
-        setDetail(result !== null && result.ok ? result : null)
-      }
-
-      /**
-       * Load one document into the editor. A missing file opens empty, so
-       * saving it creates the file.
-       * @param {string} file - Document name.
-       * @returns {Promise<void>} Done.
-       */
-      async function openDoc(file) {
-        if (current === null) return
-        const result = await call('/workspaces?path=' + encodeURIComponent(current.path) + '&file=' + encodeURIComponent(file))
-        setEditing(file)
-        setDraft(result !== null && typeof result.content === 'string' ? result.content : '')
-      }
-
-      /**
-       * Send one mutation and refresh the detail panel.
-       * @param {object} body - Operation body, path is added here.
-       * @returns {Promise<boolean>} Whether the host accepted it.
-       */
-      async function run(body) {
-        if (current === null) return false
-        setBusy(true)
-        setStatus(null)
-        try {
-          const result = await call('/workspaces', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ ...body, path: current.path }),
-          })
-          if (result !== null && result.ok === true) {
-            if (result.state !== undefined && result.state !== null) {
-              setDetail(result.state)
-              const created = result.state.created
-              if (Array.isArray(created) && created.length > 0) {
-                setStatus({ ok: true, text: t('created') + created.join(', ') })
-              }
-            }
-            await loadList()
-            return true
-          }
-          setStatus({ ok: false, text: result !== null && typeof result.reason === 'string' ? result.reason : t('failed') })
-          return false
-        } finally {
-          setBusy(false)
-        }
-      }
-
-      /**
-       * Save the open document.
-       * @returns {Promise<void>} Done.
-       */
-      async function save() {
-        if (editing === null) return
-        const ok = await run({ op: 'save', file: editing, content: draft })
-        if (ok) {
-          setStatus({ ok: true, text: t('saved') })
-          setEditing(null)
-        }
-      }
-
-      if (current !== null) {
-        const skillRows = detail !== null && Array.isArray(detail.skills) ? detail.skills : []
-        const handoffRows = detail !== null && Array.isArray(detail.handoffs) ? detail.handoffs : []
-        return h('section', { className: 'dsh-gm-section' },
-          h('div', { className: 'dsh-gm-head' },
-            h('h2', { className: 'dsh-gm-title' }, current.title || current.path),
-            h('p', { className: 'dsh-gm-intro' }, current.path)),
-          h('div', { className: 'dsh-wb-tools' },
-            h('button', {
-              type: 'button',
-              className: 'dsh-gm-btn secondary',
-              onClick: () => { setCurrent(null); setDetail(null); setEditing(null); setStatus(null) },
-            }, t('back')),
-            h('button', {
-              type: 'button',
-              className: 'dsh-gm-btn',
-              disabled: busy,
-              onClick: () => { void run({ op: 'init' }) },
-            }, t('init')),
-            h('button', {
-              type: 'button',
-              className: 'dsh-gm-btn secondary',
-              onClick: () => { void openWorkspace(current) },
-            }, t('refresh'))),
-          status !== null
-            ? h('p', { className: status.ok ? 'dsh-gm-status' : 'dsh-gm-status error', role: 'status' }, status.text)
-            : null,
-          editing !== null
-            ? h('div', { className: 'dsh-wb-editor' },
-              h('div', { className: 'dsh-gm-group-hint' }, editing),
-              h('textarea', {
-                className: 'dsh-wb-code',
-                value: draft,
-                spellCheck: false,
-                onChange: (event) => setDraft(event.target.value),
-              }),
-              h('div', { className: 'dsh-wb-tools' },
-                h('button', {
-                  type: 'button',
-                  className: 'dsh-gm-btn',
-                  disabled: busy,
-                  onClick: () => { void save() },
-                }, t('save')),
-                h('button', {
-                  type: 'button',
-                  className: 'dsh-gm-btn secondary',
-                  onClick: () => { setEditing(null) },
-                }, t('cancel'))))
-            : detail === null
-              ? h('p', { className: 'dsh-gm-empty' }, t('loading'))
-              : h(React.Fragment, null,
-                h('div', { className: 'dsh-wb-tabs' },
-                  h('button', {
-                    type: 'button',
-                    className: 'dsh-wb-tab',
-                    onClick: () => { void openDoc('AGENTS.md') },
-                  }, t('persona') + (detail.persona.exists ? ' ✓' : ' +')),
-                  h('button', {
-                    type: 'button',
-                    className: 'dsh-wb-tab',
-                    onClick: () => { void openDoc('经验库.md') },
-                  }, t('experience') + (detail.experience.exists ? ' ✓' : ' +'))),
-                h('div', { className: 'dsh-gm-group' },
-                  h('div', { className: 'dsh-gm-group-head' },
-                    h('h3', { className: 'dsh-gm-group-title' }, t('skills')),
-                    h('span', { className: 'dsh-gm-group-hint' }, '.dsh/skills')),
-                  skillRows.length === 0
-                    ? h('p', { className: 'dsh-gm-empty' }, t('noSkills'))
-                    : h('ul', { className: 'dsh-gm-list' }, skillRows.map((skill) => h('li', { key: skill.name, className: 'dsh-gm-row' },
-                      h('span', { className: 'dsh-gm-text' }, skill.name + (skill.description === '' ? '' : ' — ' + skill.description))))),
-                  h('div', { className: 'dsh-gm-add' },
-                    h('input', {
-                      className: 'dsh-gm-input',
-                      placeholder: t('skillName'),
-                      value: skillName,
-                      onChange: (event) => setSkillName(event.target.value),
-                    }),
-                    h('button', {
-                      type: 'button',
-                      className: 'dsh-gm-btn',
-                      disabled: busy || skillName.trim() === '',
-                      onClick: () => { void run({ op: 'newskill', name: skillName.trim() }).then(() => setSkillName('')) },
-                    }, t('newSkill')))),
-                handoffRows.length > 0
-                  ? h('div', { className: 'dsh-gm-group' },
-                    h('div', { className: 'dsh-gm-group-head' },
-                      h('h3', { className: 'dsh-gm-group-title' }, t('handoffs'))),
-                    h('ul', { className: 'dsh-gm-list' }, handoffRows.map((row) => h('li', { key: row.name, className: 'dsh-gm-row' },
-                      h('span', { className: 'dsh-gm-text' }, row.name)))))
-                  : null,
-                h('div', { className: 'dsh-gm-add' },
-                  h('input', {
-                    className: 'dsh-gm-input',
-                    placeholder: t('project'),
-                    value: project,
-                    onChange: (event) => setProject(event.target.value),
-                  }),
-                  h('button', {
-                    type: 'button',
-                    className: 'dsh-gm-btn secondary',
-                    disabled: busy || project.trim() === '',
-                    onClick: () => { void run({ op: 'handoff', project: project.trim() }).then(() => setProject('')) },
-                  }, t('handoff')))))
-      }
-
-      return h('section', { className: 'dsh-gm-section' },
-        h('div', { className: 'dsh-gm-head' },
-          h('h2', { className: 'dsh-gm-title' }, t('title')),
-          h('p', { className: 'dsh-gm-intro' }, t('intro'))),
-        list === null
-          ? h('p', { className: 'dsh-gm-empty' }, t('loading'))
-          : list.length === 0
-            ? h('p', { className: 'dsh-gm-empty' }, failed ? t('failed') : t('empty'))
-            : h('div', { className: 'dsh-wb-list' }, list.map((workspace) => h('div', {
-              key: workspace.id,
-              className: 'dsh-wb-row',
-              role: 'button',
-              tabIndex: 0,
-              onClick: () => { void openWorkspace(workspace) },
-              onKeyDown: (event) => { if (event.key === 'Enter') void openWorkspace(workspace) },
-            },
-            h('div', { className: 'dsh-wb-main' },
-              h('span', { className: 'dsh-wb-name' }, workspace.title || workspace.path),
-              h('span', { className: 'dsh-wb-path' }, workspace.path)),
-            h('div', { className: 'dsh-wb-badges' },
-              h('span', { className: 'dsh-wb-badge' + (workspace.hasPersona ? ' on' : '') }, t('persona')),
-              h('span', { className: 'dsh-wb-badge' + (workspace.hasExperience ? ' on' : '') }, t('experience')),
-              h('span', { className: 'dsh-wb-badge' + (workspace.skillCount > 0 ? ' on' : '') }, t('skills') + ' ' + workspace.skillCount))))),
-        h('div', { className: 'dsh-wb-tools' },
-          h('button', {
-            type: 'button',
-            className: 'dsh-gm-btn secondary',
-            onClick: () => { void loadList() },
-          }, t('refresh'))))
-    }
-
-    /**
-     * Mount the workspace page in the Settings navigation.
-     * @param {object} ctx - Client plugin context.
-     * @returns {void}
-     */
-    function installWorkspaceSettings(ctx) {
-      if (ctx === undefined || ctx === null || ctx.slots === undefined || ctx.locale === undefined) return
-      const t = ctx.locale.bind(WS_NS)
-      ctx.effect(
-        () => ctx.locale.register(WS_NS, { zh: WS_ZH, en: WS_EN }),
-        'dsh-myxyz: workspace dictionaries',
-      )
-      ctx.slots.inject('settings.section', () => ctx.slots.register({
-        name: 'settings.section',
-        id: 'workspaces',
-        order: 13,
-        label: () => t('nav'),
-        locale: WS_NS,
-      }, WorkspacesSection))
-    }
-
-    // ------------------------------------------------- 设置 → 本地视觉
-
-    /** 本地视觉页的字典命名空间。 */
-    const VISION_NS = 'myxyz.vision'
-
-    /** 中文文案。 */
-    const VISION_ZH = {
-      nav: '本地视觉',
-      title: '本地视觉',
-      intro: 'vision_read 用本机模型读图，让纯文本模型也能看图、读截图、认界面。需要 llama.cpp 运行时和一份 Qwen3-VL 权重，共约 2.8 GB——它们不进插件包，在下面一键下载。',
-      runtime: 'llama.cpp 运行时',
-      model: '视觉模型（Qwen3-VL-4B）',
-      ocr: 'OCR 引擎（可选，截图强烈建议）',
-      ready: '已就绪',
-      missing: '缺失',
-      target: '本机平台',
-      plan: '将下载',
-      total: '合计',
-      mmproj: '投影权重',
-      source: '下载源',
-      withOcr: '同时装 OCR（需本机有 Python 3）',
-      install: '开始安装',
-      installing: '安装中…',
-      cancel: '取消安装',
-      redownload: '重新下载（覆盖已有文件）',
-      refresh: '重新检查',
-      warnSize: '模型约 2.8 GB，按 10 MB/s 估算需 5 分钟左右；下载支持断点续传，中断后再点「开始安装」会接着下。',
-      unsupported: '这个平台没有对应的 llama.cpp 预编译包，一键安装不可用。可以用下面的提示词让 AI 帮你从源码构建，或自行放置文件后点「重新检查」。',
-      phaseStart: '准备中',
-      phaseRuntime: '下载运行时',
-      phaseModel: '下载模型',
-      phaseOcr: '配置 OCR',
-      phaseDone: '已完成',
-      phaseFailed: '失败',
-      phaseCancelled: '已取消',
-      speed: '速度',
-      eta: '剩余',
-      log: '日志',
-      agentRoute: '或：把安装提示发给 AI，让它在会话里装',
-      copy: '复制安装提示',
-      copied: '已复制，粘贴到任意会话即可。',
-      copyFailed: '复制失败，请手动选中下面的文字。',
-      prompt: '安装提示',
-      root: '安装目录',
-      done: '本地视觉已就绪。现在可以在任意会话里用 vision_read 读图；纯文字截图用 mode=ocr 最准。',
-      ocrSkipped: 'OCR 没装上（不影响读图，ocr 模式会自动回退到视觉模型）。',
-    }
-
-    /** 英文文案。 */
-    const VISION_EN = {
-      nav: 'Local vision',
-      title: 'Local vision',
-      intro: 'vision_read reads images with a model on this machine, so a text-only model can still see photos, screenshots and interfaces. It needs a llama.cpp runtime and a Qwen3-VL checkpoint, about 2.8 GB together. Neither ships in the plugin; download them below.',
-      runtime: 'llama.cpp runtime',
-      model: 'Vision model (Qwen3-VL-4B)',
-      ocr: 'OCR engine (optional, recommended for screenshots)',
-      ready: 'Ready',
-      missing: 'Missing',
-      target: 'This machine',
-      plan: 'Will download',
-      total: 'Total',
-      mmproj: 'Projector',
-      source: 'Mirror',
-      withOcr: 'Also install OCR (needs Python 3 on this machine)',
-      install: 'Install',
-      installing: 'Installing…',
-      cancel: 'Cancel',
-      redownload: 'Download again (overwrite existing files)',
-      refresh: 'Re-check',
-      warnSize: 'The model is about 2.8 GB, roughly 5 minutes at 10 MB/s. Downloads resume, so pressing Install again after an interruption continues where it stopped.',
-      unsupported: 'There is no prebuilt llama.cpp package for this platform, so one-click install is unavailable. Use the prompt below to have an agent build it, or place the files yourself and press Re-check.',
-      phaseStart: 'Preparing',
-      phaseRuntime: 'Downloading runtime',
-      phaseModel: 'Downloading model',
-      phaseOcr: 'Setting up OCR',
-      phaseDone: 'Done',
-      phaseFailed: 'Failed',
-      phaseCancelled: 'Cancelled',
-      speed: 'Speed',
-      eta: 'Left',
-      log: 'Log',
-      agentRoute: 'Or: send the setup prompt to an agent and let it install in a session',
-      copy: 'Copy setup prompt',
-      copied: 'Copied. Paste it into any session.',
-      copyFailed: 'Copy failed — select the text below manually.',
-      prompt: 'Setup prompt',
-      root: 'Install directory',
-      done: 'Local vision is ready. Use vision_read in any session; mode=ocr is the most accurate for text-heavy screenshots.',
-      ocrSkipped: 'OCR did not install (image reading still works; ocr mode falls back to the vision model).',
-    }
-
-    /**
-     * Human-readable byte count. Sub-megabyte values are shown in KB, because
-     * mirror speeds routinely land there and `0.0 MB` hides the comparison.
-     * @param {number} bytes - Byte count.
-     * @returns {string} Formatted size, or an em dash for zero/unknown.
-     */
-    function fmtBytes(bytes) {
-      const n = Number(bytes)
-      if (!Number.isFinite(n) || n <= 0) return '—'
-      const kb = n / 1024
-      if (kb < 1024) return `${Math.round(kb)} KB`
-      const mb = kb / 1024
-      if (mb < 1024) return `${mb.toFixed(mb < 10 ? 1 : 0)} MB`
-      return `${(mb / 1024).toFixed(2)} GB`
-    }
-
-    /**
-     * Human-readable seconds.
-     * @param {number | null} seconds - Duration.
-     * @returns {string} `42s`, `3m 10s`, `1h 05m`, or an em dash.
-     */
-    function fmtEta(seconds) {
-      const s = Number(seconds)
-      if (!Number.isFinite(s) || s <= 0) return '—'
-      if (s < 60) return `${Math.round(s)}s`
-      const m = Math.floor(s / 60)
-      if (m < 60) return `${m}m ${String(Math.round(s % 60)).padStart(2, '0')}s`
-      return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`
-    }
-
-    /** Remembered across renders: was an install running on the previous poll? */
-    let visionWasRunning = false
-
-    /**
-     * Settings → Local vision: readiness checks, a one-click installer with live
-     * progress, and a copy-paste prompt as the fallback path.
-     * @param {{ t?: (key: string) => string }} props - Slot translation function.
-     * @returns {object} Section element.
-     */
-    function VisionSection(props) {
-      const t = props !== undefined && props !== null && typeof props.t === 'function'
-        ? props.t
-        : (key) => VISION_ZH[key] ?? key
-      const [status, setStatus] = React.useState(null)
-      const [plan, setPlan] = React.useState(null)
-      const [prog, setProg] = React.useState(null)
-      const [mmproj, setMmproj] = React.useState('q8')
-      const [source, setSource] = React.useState(LANG === 'zh' ? 'modelscope' : 'hf')
-      const [withOcr, setWithOcr] = React.useState(true)
-      const [force, setForce] = React.useState(false)
-      const [showPrompt, setShowPrompt] = React.useState(false)
-      const [note, setNote] = React.useState(null)
-
-      /**
-       * Re-read readiness from the host.
-       * @returns {Promise<void>} Done.
-       */
-      async function loadStatus() {
-        const result = await call('/vision')
-        if (result !== null && result.ok) setStatus(result)
-      }
-
-      React.useEffect(() => { void loadStatus() }, [])
-
-      /**
-       * Re-read the download plan; it changes with the mirror and projector choice.
-       * @returns {Promise<void>} Done.
-       */
-      async function loadPlan() {
-        const result = await call(`/vision/plan?source=${encodeURIComponent(source)}&mmproj=${encodeURIComponent(mmproj)}`)
-        if (result !== null && result.ok) setPlan(result)
-      }
-
-      React.useEffect(() => { void loadPlan() }, [source, mmproj])
-
-      // Poll progress. One local request every 1.5s is cheap, and it keeps the
-      // page correct after a reload in the middle of a long download.
       React.useEffect(() => {
-        let timer = 0
         let alive = true
-        /**
-         * Fetch progress once and reschedule.
-         * @returns {Promise<void>} Done.
-         */
-        async function tick() {
-          const result = await call('/vision/progress')
+        void call('/letter').then((result) => {
           if (!alive) return
-          if (result !== null && result.ok) {
-            setProg(result)
-            if (result.running && !visionWasRunning) visionWasRunning = true
-            if (!result.running && visionWasRunning) {
-              visionWasRunning = false
-              void loadStatus()
-              void loadPlan()
-            }
+          if (result !== null && result.ok === true && result.show === true) {
+            setLetter({ version: result.version })
           }
-          timer = window.setTimeout(() => { void tick() }, 1500)
-        }
-        void tick()
-        return () => { alive = false; window.clearTimeout(timer) }
+        })
+        return () => { alive = false }
       }, [])
 
-      const running = prog !== null && prog.running === true
-      const phase = prog === null ? 'idle' : String(prog.phase ?? 'idle')
-      const found = status !== null && status.found !== undefined ? status.found : {}
-      const ready = status !== null && status.ready === true
-      const supported = plan === null || plan.supported !== false
+      if (letter === null || hidden) return null
+      const zh = LANG === 'zh'
+      const paragraphs = zh ? LETTER_ZH : LETTER_EN
 
-      /**
-       * Start an install.
-       * @returns {Promise<void>} Done.
-       */
-      async function start() {
-        setNote(null)
-        const result = await call('/vision/install', {
+      function dismiss() {
+        const version = letter.version
+        setHidden(true)
+        void call('/letter', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ runtime: true, model: true, ocr: withOcr, mmproj, source, force }),
+          body: JSON.stringify({ version }),
         })
-        if (result === null || result.ok !== true) {
-          setNote({ ok: false, text: result !== null && typeof result.reason === 'string' ? result.reason : 'install refused' })
-        }
       }
 
-      /**
-       * Cancel the running install.
-       * @returns {Promise<void>} Done.
-       */
-      async function cancel() {
-        await call('/vision/cancel', { method: 'POST' })
-      }
-
-      /**
-       * Copy the agent-facing setup prompt.
-       * @returns {Promise<void>} Done.
-       */
-      async function copyPrompt() {
-        const text = status === null ? '' : (LANG === 'zh' ? status.promptZh : status.promptEn)
-        try {
-          await navigator.clipboard.writeText(text)
-          setNote({ ok: true, text: t('copied') })
-        } catch {
-          setNote({ ok: false, text: t('copyFailed') })
-        }
-      }
-
-      /**
-       * One readiness row.
-       * @param {string} label - What is being checked.
-       * @param {boolean} ok - Whether it was found.
-       * @returns {object} Row element.
-       */
-      function check(label, ok) {
-        return h('div', { className: 'dsh-wb-check' },
-          h('span', { className: ok ? 'ok' : 'no' }, ok ? '✓' : '✗'),
-          h('span', { style: { flex: 1 } }, label),
-          h('span', { className: 'dsh-gm-group-hint' }, ok ? t('ready') : t('missing')))
-      }
-
-      const promptText = status === null ? '' : (LANG === 'zh' ? status.promptZh : status.promptEn)
-      const barPct = prog === null ? 0 : Math.max(0, Math.min(100, Number(prog.percent) || 0))
-      const indeterminate = running && barPct <= 0
-
-      return h('section', { className: 'dsh-gm-section' },
-        h('div', { className: 'dsh-gm-head' },
-          h('h2', { className: 'dsh-gm-title' }, t('title')),
-          h('p', { className: 'dsh-gm-intro' }, t('intro'))),
-
-        status === null
-          ? h('p', { className: 'dsh-gm-empty' }, t('loading') ?? '…')
-          : h(React.Fragment, null,
-
-            h('div', { className: 'dsh-gm-group' },
-              check(t('runtime'), found.hasServer === true),
-              check(t('model'), found.hasModel === true && found.hasProjector === true),
-              check(t('ocr'), status.ocrReady === true),
-              h('p', { className: 'dsh-gm-note' }, `${t('root')}: ${status.paths?.root ?? '—'}`),
-              h('p', { className: 'dsh-gm-note' }, `${t('target')}: ${plan?.target?.label ?? status.platform ?? '—'}`)),
-
-            ready
-              ? h('p', { className: 'dsh-gm-status' }, t('done'))
-              : null,
-
-            // Progress panel: shown while running, and kept after the end so the
-            // user can read what happened.
-            prog !== null && phase !== 'idle'
-              ? h('div', { className: 'dsh-gm-group' },
-                h('div', { className: 'dsh-gm-group-head' },
-                  h('span', {
-                    className: 'dsh-wb-phase' + (phase === 'done' ? ' done' : '')
-                      + (phase === 'failed' || phase === 'cancelled' ? ' failed' : ''),
-                  }, t('phase' + phase.charAt(0).toUpperCase() + phase.slice(1)) || phase),
-                  h('span', { className: 'dsh-gm-group-hint', style: { flex: 1 } }, prog.step ?? '')),
-                h('div', { className: 'dsh-wb-bar' },
-                  h('div', {
-                    className: 'dsh-wb-bar-fill' + (indeterminate ? ' indeterminate' : ''),
-                    style: { width: `${barPct}%` },
-                  })),
-                h('div', { className: 'dsh-wb-metrics' },
-                  h('span', null, `${barPct}%`),
-                  h('span', null, `${fmtBytes(prog.bytesDone)} / ${fmtBytes(prog.bytesTotal)}`),
-                  h('span', null, `${t('speed')} ${fmtBytes(prog.speedBps)}/s`),
-                  h('span', null, `${t('eta')} ${fmtEta(prog.etaSeconds)}`)),
-                prog.error
-                  ? h('p', { className: 'dsh-gm-status error' }, String(prog.error))
-                  : null,
-                Array.isArray(prog.log) && prog.log.length > 0
-                  ? h('pre', { className: 'dsh-wb-log' }, prog.log.join('\n'))
-                  : null,
-                running
-                  ? h('div', { className: 'dsh-wb-tools' },
-                    h('button', { type: 'button', className: 'dsh-gm-btn secondary', onClick: () => { void cancel() } }, t('cancel')))
-                  : null)
-              : null,
-
-            // Install controls: hidden while running, and only offered when this
-            // platform has a prebuilt runtime to fetch.
-            !running && supported
-              ? h('div', { className: 'dsh-gm-group' },
-                h('div', { className: 'dsh-gm-group-head' },
-                  h('h3', { className: 'dsh-gm-group-title' }, t('plan'))),
-                plan === null
-                  ? h('p', { className: 'dsh-gm-empty' }, '…')
-                  : h(React.Fragment, null,
-                    h('div', { className: 'dsh-wb-plan' },
-                      plan.items.map((item) => h('div', { key: item.label, className: 'dsh-wb-plan-row' },
-                        h('span', { className: 'dsh-wb-plan-name' }, item.label),
-                        h('span', { className: 'dsh-wb-plan-size' }, fmtBytes(item.bytes))))),
-                    h('div', { className: 'dsh-wb-plan-total' },
-                      h('span', null, t('total')),
-                      h('b', null, plan.totalLabel)),
-                    h('div', { className: 'dsh-wb-opts' },
-                      h('label', { className: 'dsh-wb-opt' },
-                        h('span', null, t('mmproj')),
-                        h('select', {
-                          value: mmproj,
-                          onChange: (event) => setMmproj(event.target.value),
-                        },
-                        h('option', { value: 'q8' }, 'Q8_0 · 433 MB'),
-                        h('option', { value: 'f16' }, 'F16 · 797 MB'))),
-                      h('label', { className: 'dsh-wb-opt' },
-                        h('span', null, t('source')),
-                        h('select', {
-                          value: source,
-                          onChange: (event) => setSource(event.target.value),
-                        },
-                        h('option', { value: 'modelscope' }, 'ModelScope'),
-                        h('option', { value: 'hf' }, 'Hugging Face'),
-                        h('option', { value: 'hf-mirror' }, 'hf-mirror.com'))),
-                      h('label', { className: 'dsh-wb-opt' },
-                        h('input', {
-                          type: 'checkbox',
-                          checked: withOcr,
-                          onChange: (event) => setWithOcr(event.target.checked),
-                        }),
-                        h('span', null, t('withOcr')))),
-                    h('p', { className: 'dsh-wb-warn' }, t('warnSize')),
-                    h('div', { className: 'dsh-wb-tools' },
-                      h('button', {
-                        type: 'button',
-                        className: 'dsh-gm-btn',
-                        onClick: () => { void start() },
-                      }, ready ? t('redownload') : t('install')),
-                      h('button', {
-                        type: 'button',
-                        className: 'dsh-gm-btn secondary',
-                        onClick: () => { void loadStatus(); void loadPlan() },
-                      }, t('refresh')))))
-              : null,
-
-            !supported
-              ? h('p', { className: 'dsh-wb-warn' }, t('unsupported'))
-              : null,
-
-            note !== null
-              ? h('p', { className: note.ok ? 'dsh-gm-status' : 'dsh-gm-status error', role: 'status' }, note.text)
-              : null,
-
-            h('button', {
-              type: 'button',
-              className: 'dsh-wb-toggle',
-              onClick: () => setShowPrompt(!showPrompt),
-            }, (showPrompt ? '− ' : '+ ') + t('agentRoute')),
-
-            showPrompt
-              ? h('div', { className: 'dsh-gm-group' },
-                h('div', { className: 'dsh-gm-group-head' },
-                  h('h3', { className: 'dsh-gm-group-title' }, t('prompt'))),
-                h('textarea', { className: 'dsh-wb-prompt', readOnly: true, value: promptText }),
-                h('div', { className: 'dsh-wb-tools' },
-                  h('button', {
-                    type: 'button',
-                    className: 'dsh-gm-btn secondary',
-                    disabled: promptText === '',
-                    onClick: () => { void copyPrompt() },
-                  }, t('copy'))))
-              : null))
+      return h('div', { className: 'dsh-letter-backdrop' },
+        h('div', {
+          className: 'dsh-letter-card',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': zh ? '作者的一封信' : 'A letter from the author',
+        },
+        h('div', { className: 'dsh-letter-kicker' }, zh ? '来自插件作者' : 'FROM THE AUTHOR'),
+        h('h2', { className: 'dsh-letter-title' }, zh ? '一封短信' : 'A short letter'),
+        paragraphs.map((text, index) => h('p', {
+          key: index,
+          className: index === paragraphs.length - 1 ? 'dsh-letter-sign' : 'dsh-letter-p',
+        }, text)),
+        h('div', { className: 'dsh-letter-actions' },
+          h('button', {
+            type: 'button',
+            className: 'dsh-gm-btn',
+            onClick: dismiss,
+            autoFocus: true,
+          }, zh ? '我知道了' : 'Got it'))))
     }
 
     /**
-     * Mount the local-vision page in the Settings navigation.
+     * Mount the first-run letter in the frame-wide overlay slot.
      * @param {object} ctx - Client plugin context.
      * @returns {void}
      */
-    function installVisionSettings(ctx) {
-      if (ctx === undefined || ctx === null || ctx.slots === undefined || ctx.locale === undefined) return
-      const t = ctx.locale.bind(VISION_NS)
-      ctx.effect(
-        () => ctx.locale.register(VISION_NS, { zh: VISION_ZH, en: VISION_EN }),
-        'dsh-myxyz: vision dictionaries',
-      )
-      ctx.slots.inject('settings.section', () => ctx.slots.register({
-        name: 'settings.section',
-        id: 'local-vision',
-        order: 14,
-        label: () => t('nav'),
-        locale: VISION_NS,
-      }, VisionSection))
+    function installLetter(ctx) {
+      if (ctx === undefined || ctx === null || ctx.slots === undefined) return
+      ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+        name: 'shell.overlay',
+        id: 'myxyz-letter',
+        order: 50,
+      }, LetterModal))
     }
+
+    // ------------------------------------------------- 设置 → 通用：GitHub 专用代理
+
+    /**
+     * Settings row for the bundled GitHub-only proxy. The DSH-internal routing is
+     * automatic; this row manages the opt-in browser PAC + login autostart.
+     * @returns {object | null} 设置行元素。
+     */
+    function GithubProxyRow() {
+      const [status, setStatus] = React.useState(null)
+      const [busy, setBusy] = React.useState(false)
+      const [failure, setFailure] = React.useState(null)
+
+      async function load() {
+        const result = await call('/github-proxy/status')
+        if (result !== null && result.ok === true) setStatus(result)
+      }
+
+      React.useEffect(() => { void load() }, [])
+
+      if (status === null || status.supported !== true) return null
+      const zh = LANG === 'zh'
+      const policy = status.routing?.policy ?? 'none'
+      const policyText = zh
+        ? ({ 'github-only': 'DSH 内已生效', waiting: '等待 WARP 就绪', inherited: '已有外部代理，未接管', none: '未启用' }[policy] ?? policy)
+        : ({ 'github-only': 'Active in DSH', waiting: 'Waiting for WARP', inherited: 'External proxy in use, skipped', none: 'Inactive' }[policy] ?? policy)
+      const browserEnabled = status.browser?.enabled === true
+      const browserText = browserEnabled
+        ? (status.browser?.applied === true
+          ? (zh ? '浏览器加速已开启' : 'Browser acceleration on')
+          : (zh ? '浏览器加速已开启，等待生效' : 'Browser acceleration on, pending'))
+        : (zh ? '浏览器加速未开启' : 'Browser acceleration off')
+      const errorText = failure ?? status.browser?.error ?? status.routing?.lastError ?? null
+
+      async function act() {
+        if (busy) return
+        setBusy(true)
+        setFailure(null)
+        const action = browserEnabled ? 'disable-browser' : 'enable-browser'
+        const result = await call('/github-proxy/action', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action }),
+        })
+        setBusy(false)
+        if (result === null || result.ok !== true) {
+          const reason = result !== null && typeof result.reason === 'string' && result.reason !== ''
+            ? result.reason
+            : (zh ? '操作失败，请重试' : 'Action failed, please retry')
+          setFailure(reason.replace(/\s+/g, ' ').slice(0, 240))
+        }
+        await load()
+        if (result !== null && result.ok === true) {
+          window.setTimeout(() => { void load() }, 1200)
+          window.setTimeout(() => { void load() }, 4000)
+        }
+      }
+
+      return h('div', { className: 'dsh-gp-row' },
+        h('div', { className: 'dsh-gp-head' },
+          h('div', { className: 'dsh-gp-title' }, zh ? 'GitHub 专用代理' : 'GitHub-only proxy'),
+          h('button', {
+            type: 'button',
+            className: 'dsh-gp-btn',
+            disabled: busy,
+            onClick: act,
+          }, busy
+            ? (zh ? '处理中…' : 'Working…')
+            : (browserEnabled
+              ? (zh ? '关闭浏览器加速' : 'Disable browser acceleration')
+              : (zh ? '开启浏览器加速' : 'Enable browser acceleration')))),
+        h('div', { className: 'dsh-gp-hint' }, zh
+          ? '仅 GitHub 域名走本机代理，其他流量直连。开启浏览器加速会设置仅 GitHub 的系统 PAC 和登录自启；关闭即恢复。'
+          : 'Only GitHub domains use the local proxy; everything else goes direct. Browser acceleration sets a GitHub-only system PAC and login autostart; turning it off restores both.'),
+        h('div', { className: 'dsh-gp-meta' }, (zh ? 'DSH 内：' : 'In DSH: ') + policyText + ' · ' + browserText),
+        errorText !== null
+          ? h('div', { className: 'dsh-gp-error' }, String(errorText).replace(/\s+/g, ' ').slice(0, 260))
+          : null)
+    }
+
+    /**
+     * Mount the GitHub proxy row in Settings → General.
+     * @param {object} ctx - Client plugin context.
+     * @returns {void}
+     */
+    function installGithubProxySettings(ctx) {
+      if (ctx === undefined || ctx === null || ctx.slots === undefined) return
+      ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+        name: 'settings.general.item',
+        id: 'myxyz-github-proxy',
+        order: 13,
+      }, GithubProxyRow))
+    }
+
     /**
      * 启动：样式 + 账号菜单入口 + （可选）结构探针。
      * @returns {() => void} 清理函数。
@@ -2944,10 +2346,10 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale'],
       apply(ctx) {
         if (ctx !== undefined && ctx !== null && typeof ctx.effect === 'function') {
-          ctx.effect(start, 'dsh-myxyz: chat tail + account menu entry')
+          ctx.effect(start, 'dsh-myxyz: account menu entry')
           installMemorySettings(ctx)
-          installWorkspaceSettings(ctx)
-          installVisionSettings(ctx)
+          installLetter(ctx)
+          installGithubProxySettings(ctx)
           // 声音提醒：任何异常都不能拖垮其余入口
           try {
             notifySound.apply(ctx)

@@ -1,0 +1,14 @@
+# Pinned third-party dependency. Do not replace this with a "latest" URL.
+# Official release digests come from the GitHub Releases API asset "digest" field;
+# exe_sha256 is computed from the verified zip extracted by scripts/build.ps1.
+version=1.2.6
+url=https://github.com/bepass-org/warp-plus/releases/download/v1.2.6/warp-plus_windows-amd64.zip
+zip_sha256=ef7b1f9b9b019d0518eee08bd160ef89ee8401df448d5ed3c6a47de0ff28280c
+exe_sha256=ffe76f545317e7e511c9b1723d935f0c0dca6d355403e30101720f1a5882c47c
+license=MIT
+license_file=licenses/warp-plus-LICENSE
+source=https://github.com/bepass-org/warp-plus/releases/tag/v1.2.6
+#
+# Rollback: replace version, url and both hashes with a previously tested official
+# release, rebuild with "build.ps1 -Package", and test before publishing. Never roll
+# back by switching back to releases/latest.

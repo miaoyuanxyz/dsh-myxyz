@@ -1,360 +1,260 @@
 # dsh-myxyz — technical notes
 
 What this bundle is, how each part works, and where its edges are. If you only
-want to install it, read `README.md`.
+want to install it, read the README.
 
-## 2026-12-20 — what changed
+## 0.4.0 — what changed
 
-- Synced the bundled default global-memory rules with the active, trimmed
-  usage set: 9 rules (7 must + 2 forbidden), replacing the 20-rule set
-  (16 + 4). Existing user files still win; only fresh installs see the seed.
-- Rebuilt `web_search_multi` as a multi-source search tool (same orchestration
-  currently used by the author's local kit):
-  - five keyless AI sources queried concurrently — Exa (MCP), Tavily,
-    Keenable, Firecrawl and AnySearch;
-  - Bing RSS for each market plus a filler-word-free short query, and Baidu
-    for Chinese queries; 360/So.com is only tried when every main source is empty;
-  - URL-normalised dedupe and weighted RRF fusion; literal relevance filtering
-    applies only to scraped SERP sources, never to AI sources;
-  - per-source diagnostics (`providers`: hit count, elapsed ms, error reason)
-    and a `source` parameter for vertical npm (npmmirror) or GitHub searches;
-  - new modules `lib/search-keyless.js` (keyless providers + npm/GitHub) and
-    the rewritten `lib/search-engines.js` (Bing RSS / Baidu / relevance).
-- Refreshed the bundled `web-research` skill to the five-source channel table
-  and today's retrieval discipline; updated `playwright-cli` to verify
-  screenshots with native image reading first, OCR only when text is needed.
-- Added the ninth bundled skill: `dsh-plugin-release` (the one-command release
-  workflow distilled from the author's own publishing runs).
-- Not ported: the author's machine-specific removals of `desktop_*` and the
-  Qwen3-VL local-vision installer. Official Computer Use and model-native image
-  input cover those in a current host, but this bundle's Windows desktop tools
-  and optional local vision remain useful to text-only models and older hosts.
+`dsh-myxyz` was trimmed to a single, coherent set of daily-driver features:
 
-## 0.2.0 — what changed
-
-- Requires DSH `^0.3.0-rc.1` (0.1.0 declared `>=0.2.2-0 <0.3.0-0` and is
-  refused by 0.3.x hosts). Verified against a live 0.3.0-rc.1 desktop install.
-- Bundled defaults for global memory: `lib/default-memory.json` seeds the 20
-  rules (16 must + 4 forbidden) on a fresh install; an existing
-  `~/.agents/global-memory.json` always wins. See *Global memory* below.
-- Search upgraded to three engines (2026-12-14 field-tested): Bing zh-CN +
-  en-US concurrently, plus Baidu for Chinese queries with So.com as backup,
-  with a relevance filter that drops filler/fallback pages Bing returns for
-  obscure terms. The engine layer moved to `lib/search-engines.js`.
-- `desktop_*` prefers PowerShell 7 (`pwsh.exe`) when installed, falling back
-  to Windows PowerShell 5.1; the worker was verified against both hosts.
-- The bundled skill set grew from 2 to 8: `web-research`,
-  `session-handoff`, `context-budget`, `ponytail`, `playwright-cli`,
-  `server-ssh`, `douyin-open-cli`, `qinglong-script-flow`.
+- **Kept and refreshed**
+  - Global memory: two rule lists injected into every session, edited in
+    Settings, stored in `~/.agents/global-memory.json`. Fresh installs seed
+    from `lib/default-memory.json`, now synced to the current 7 + 2 rules.
+  - The numeric shortcuts and the bundled `session-handoff` skill: `4` settles
+    experience into the current workspace's `经验库.md`; `6` turns a proven
+    flow into a workspace skill; `7` locates only relevant experience before
+    chatting. The skill is the current 2026-12-24 version plus explicit 6/7
+    sections; it replaces the old handoff-style copy.
+  - Restart in the bottom-left account menu (Desktop shell only).
+  - Sound and system-notification reminders (host decides, client plays).
+- New in this release: a first-run letter, the GitHub-only proxy ported from
+  the author's local kit, and fresh copy that leads with sound cues, the
+  avatar-menu Restart and the headless-first starter rule.
+- **Removed on purpose**
+  - The Workspaces settings page and `lib/workspace-profile.js`.
+  - Local vision / OCR (`lib/vision.js`, `lib/vision-install.js`,
+    `lib/paddle_ocr.py`) and its settings page.
+  - The nine Windows `desktop_*` tools (`lib/desktop.js`, `lib/desktop/`).
+  - `web_search_multi` (`lib/search*.js`).
+  - `reasoning_effort` (`lib/effort.js`).
+  - Eight bundled skills: only `session-handoff` remains (the personal
+    server/automation skills are gone from the package).
+  - The chat style hacks: the tail-spacer rule and the Claude Style status
+    colour swap.
+- **Host requirement**: `engines.dsh` is now `^0.4.0-rc.1`.
 
 ## Shape of the package
 
 ```
-index.js              core host row: prompt sections, tools, bundled skills
-web.js                web host row: the Settings back-end routes
-client.js             browser half: Settings pages, chat tweaks, account-menu entry
-cordis.patch.yml      inserts both host rows into the profile
-lib/paths.js               where this plugin is allowed to write
-lib/global-memory.js       rules → one system-prompt section + REST routes
-lib/workspace-profile.js   per-workspace persona / experience / skills
-lib/vision-install.js      mirror-ranked installer + readiness + setup prompt
-lib/vision.js              vision_read tool over a local llama.cpp server
-lib/paddle_ocr.py          OCR bridge (RapidOCR / PP-OCRv6)
-lib/desktop.js             desktop_* tools (Windows UI Automation)
-lib/desktop/*.ps1          the PowerShell worker that does the actual work
-lib/effort.js              reasoning_effort tool
-lib/search.js              web_search_multi orchestration (AI sources + Bing/Baidu, RRF fusion)
-lib/search-keyless.js      Exa / Tavily / Keenable / Firecrawl / AnySearch + npm / GitHub
-lib/search-engines.js      Bing RSS / Baidu / So.com engine layer + relevance filter
-lib/default-memory.json     bundled default rules for fresh installs
-lib/notify-sound.js        sound + system-notification reminders
-lib/define-tool.js         parameter-DSL → JSON Schema, so no dependency on dsh-tools
-lib/http.js                loopback-only trust check + JSON helpers for every route
-lib/restart.js             restart route + detached helper
-skills/<name>/SKILL.md     nine bundled skills (see README)
+index.js                       core host row: global-memory prompt, skill provider, sound, proxy
+web.js                         web host row: memory, letter, restart, proxy-control routes
+client.js                      browser half: restart menu, memory page, letter, proxy row, sound UI
+cordis.patch.yml               inserts both host rows
+lib/paths.js                   <dshHome>/myxyz data directory helpers
+lib/global-memory.js           rules -> system prompt section + REST routes
+lib/default-memory.json        starter rules used only when no user file exists
+lib/restart.js                 restart route + detached helper
+lib/restart-helper.cjs         stops only the Electron main process, then restarts cleanly
+lib/notify-sound.js            host decision for done/question/approval/error cues
+lib/letter.js                  first-run letter state + `/dsh-myxyz/api/letter`
+lib/github-proxy/index.js      GitHub-only undici dispatcher + git config + helper lifecycle
+lib/github-proxy/control.js    loopback control routes for browser acceleration
+lib/github-proxy/paths.js      package payload vs per-user data paths
+lib/github-proxy/bin/          helper executables, notices and licenses (no WARP identity)
+lib/github-proxy/scripts/      browser-pac.ps1, autostart.ps1, stop.ps1
+lib/github-proxy/warm-launcher.vbs  hidden login watchdog template
+skills/session-handoff/        the 4 / 6 / 7 skill (+ handoff template)
 ```
 
-Plugin state lives under `<dshHome>/myxyz/`: the vision download scratch space,
-the restart handoff record. Nothing is written into a workspace unless you press
-a button in the Workspaces page.
+Plugin state lives under `<dshHome>/myxyz/`. The one deliberate exception is
+**global memory**, which lives in `~/.agents/global-memory.json` so uninstalling
+the plugin does not delete the user's own rules.
 
-The one deliberate exception is **global memory**, which lives in
-`~/.agents/global-memory.json` — outside this plugin's data directory. Rules are
-the user's long-lived asset, not plugin state: keeping them there means
-uninstalling the plugin does not delete hand-written rules, and a user moving
-from another bundle that wrote the same path keeps them instead of silently
-starting empty. An earlier build of this bundle used the per-plugin path; it is
-still read as a fallback when the shared file does not exist, and the first edit
-migrates the data over.
-
-## Two host rows, and why
-
-The bundle inserts two loader rows rather than one:
+## Two host rows
 
 | Row | `inject` | Provides |
 |---|---|---|
-| `dsh-myxyz` | `systemPrompt`, `tools`, `llm`, `skills` | tools, memory prompt section, bundled skills |
-| `dsh-myxyz/web` | `webServer` | memory / workspace / installer routes |
+| `dsh-myxyz` | `systemPrompt`, `tools`, `llm`, `skills` | memory prompt section, bundled skill, sound reminder host logic, GitHub-only proxy (Windows) |
+| `dsh-myxyz/web` | `webServer` | memory, letter, restart, and proxy-control routes |
 
-All four services in the core row ship in `dsh-base`; `webServer` only exists in
-profiles that serve a browser UI. Declaring it in a single row made a headless,
-ACP or SDK profile sit at `pending (waiting for service: webServer)` forever —
-observed directly with `dsh --profile <p> --dump-config` — which meant an
-automation-only user got none of the tools either. Splitting the rows means the
-core activates everywhere and the web row simply stays out of the way when there
-is no web server.
-
-`notify-sound` stays in the core row because it declares its own dependency
-through `root.inject(['webServer'], …)`, so it degrades to inert rather than
-blocking activation.
+All four core services ship in `dsh-base`; `webServer` only exists in profiles
+that serve a browser UI. Splitting the rows keeps a headless/ACP/SDK profile
+from sitting forever at `pending (waiting for service: webServer)` — the old
+single-row form was already fixed this way in 0.3.0 and the split is kept.
 
 ## Global memory
 
 Two buckets, `must` and `forbidden`, stored in `~/.agents/global-memory.json`
-(override with `MYXZ_GLOBAL_MEMORY`). The host registers one
+(override with `MYXZ_GLOBAL_MEMORY`). The host registers a
 `systemPrompt.section()` with `order: 400`, `interpolate: false` and a `text`
-function. Because the text is a function, it is rebuilt on every model request
-and re-reads the file (cached by mtime), so a save takes effect on the next
-request without restarting anything.
+function, so the section is rebuilt on each model request and a save takes
+effect on the next request — no restart. Limits: 2000 characters per rule and
+100 rules per bucket; writes are atomic (temp file + rename).
 
-Limits: 2000 characters per rule, 100 rules per bucket, duplicates rejected.
-Writes are atomic (temp file + rename), so a crash cannot leave a file that
-parses into an empty rule set.
+On a fresh install the bundled default file seeds 7 + 2 rules. If the user
+file already exists, the bundled seed is ignored. Saving writes the complete
+set, so the bundled file is only a starting point. One of the 7 is a
+headless-first browsing habit: browsers run headless by default, and the
+assistant asks before attaching to the user's Chrome when a scan or a visible
+result is needed. This is a prompt-level rule only; the package bundles no
+browser automation tool or browser binary.
 
-The section is intentionally blunt: it tells the model these rules outrank
-workspace documents. That is the point of a global rule, but it also means an
-overly broad rule will override a workspace-specific one.
+Routes: `GET/POST /dsh-myxyz/api/memory` (ops: `add` / `update` / `remove`),
+loopback-only via `trusted()` (loopback peer + loopback Host, no forwarding
+headers).
 
-## Workspace profiles
+## Numeric shortcuts and `session-handoff`
 
-DeepSeek Harness already loads `<workspace>/AGENTS.md` into the system prompt and
-scans `<workspace>/.dsh/skills` for workspace-scoped skills. This plugin does not
-duplicate that mechanism; it scaffolds and edits the files:
+The skill is registered through `ctx.skills.registerProvider` at rank 600 and
+read straight from this package, so it never lands in `~/.dsh/skills`; a user's
+own copy (rank 400–500 or workspace roots) overrides it.
 
-| File | Purpose |
-|---|---|
-| `AGENTS.md` | persona, responsibilities, red lines, local workflow |
-| `经验库.md` | facts and traps learned in this workspace only |
-| `交接-<project>-<YYYYMMDD>.md` | one-page handoff for a project |
-| `.dsh/skills/<name>/SKILL.md` | skills that exist in this workspace only |
+- **`4`** (or “收尾” / “沉淀一下”): append/merge this conversation's durable
+  lessons into the current workspace's `经验库.md` at the top; leave products in
+  place and update existing project docs; do not create a handoff document or
+  auto-promote to a global skill.
+- **`6`**: turn only a step that actually ran cleanly into a workspace skill
+  `.dsh/skills/<name>/SKILL.md`, with frontmatter, steps, commands and an
+  acceptance check; merge into an existing same-topic skill instead of duplicating.
+- **`7`**: locate only the `经验库.md` entries relevant to the current topic
+  (headings/keywords), read those entries only, and report what was located
+  before answering; never dump the whole file.
 
-The Settings page lists workspaces from `ctx.workspaceRegistry`, which means only
-workspaces the harness already knows about appear — the HTTP routes resolve a
-requested path and compare it against that list before touching anything, so the
-routes cannot read or write arbitrary files. Only the four names above are
-writable.
+Only a message that is exactly one character triggers the shortcut. These are
+skill instructions to the model, not a hard-coded key parser; the behaviour is
+as reliable as the model following the loaded skill.
 
-Templates are opinionated on purpose: a workspace should start with a persona that
-says what belongs in this folder, an experience log that says what to record, and
-a handoff note that says what the next session needs. Edit them freely — they are
-ordinary Markdown once created.
+A separate default-memory rule carries the same 4/6/7 meaning, so a fresh
+install behaves consistently.
 
-## Bundled skills
+## First-run letter
 
-`web-research` and `session-handoff` are registered through
-`ctx.skills.registerProvider` at rank 600 and read straight from this package,
-so they never land in `~/.dsh/skills`. Rank 600 is below every user root, which
-means a user copy with the same name always wins.
+- Client: `LetterModal` is registered in the `shell.overlay` list slot under id
+  `myxyz-letter` (order 50). It fetches `GET /dsh-myxyz/api/letter`; `show` is
+  true when `dismissedVersion < LETTER_VERSION`.
+- Clicking “我知道了” hides the modal for this page load and sends
+  `POST /dsh-myxyz/api/letter` with the version. The host stores
+  `{ dismissedVersion, dismissedAt }` in `<dshHome>/myxyz/letter.json` atomically.
+- Bumping `LETTER_VERSION` in `lib/letter.js` shows the updated letter once
+  more. A stale tab posting an old version gets `{ ok: true }` without
+  overwriting the current state.
+- The letter is an overlay only: it never enters the conversation, the system
+  prompt, or token usage. It is visible only where a browser client runs.
+- Copy lives in `client.js` (`LETTER_ZH`, `LETTER_EN`); state lives on the host.
 
-## Desktop tools
+## Restart
 
-Nine tools: `desktop_windows`, `desktop_snapshot`, `desktop_screenshot`,
-`desktop_click`, `desktop_type`, `desktop_key`, `desktop_scroll`, `desktop_drag`,
-`desktop_wait`. Each call spawns the in-box Windows PowerShell 5.1 once and passes
-a base64 JSON payload; `lib/desktop/worker.ps1` dispatches on the action and
-`lib/desktop/common.ps1` holds the UI Automation, screenshot, mouse and keyboard
-helpers.
+Kept from 0.3.0. `lib/restart.js` detects the Desktop shell
+(`ELECTRON_RUN_AS_NODE=1`, a non-node executable, a real parent pid) and exposes
+`POST /dsh-myxyz/api/restart`; the detached helper ends only the Electron main
+process (no `/T`), letting the host child flush sessions before a clean
+relaunch. The account-menu entry appears only after `/state` confirms
+`desktop: true`, so a plain `dsh web` session never shows a dead button.
+`STATE_DIR` is `<dshHome>/myxyz/restart`.
 
-Register only on Windows: on any other platform the module returns an empty
-disposer, because nine tools that fail on first use are worse than none.
+## Sound reminders
 
-Things that will bite anyone editing the worker:
+Kept from 0.3.0 (`lib/notify-sound.js`, adapted from
+`dsh-notify-sound-plus` 2.1.0, MIT). The host listens to session events and
+decides which sound to play; the client polls `/dsh-notify/state`, synthesises
+tones and raises system notifications. Settings remain in
+`~/.dsh/.dsh-notify-settings.json` and `~/.dsh/dsh-notify-audio`. The
+left-bottom mute button is deliberately not registered.
 
-- Both `.ps1` files must be **UTF-8 with BOM and ASCII-only**. PowerShell 5.1
-  reads BOM-less files as the system code page and a single non-ASCII glyph
-  breaks parsing.
-- Keyboard and mouse input go through `SendInput` with a C# static factory.
-  Do not assign nested struct fields from PowerShell — the write lands on a copy
-  and the event ships empty.
-- CJK text needs `KEYEVENTF_UNICODE`; `SendKeys` cannot type it.
-- Calls are serialised: two parallel calls would fight over the foreground window.
-- Screenshots default to the OS temp directory.
+## GitHub-only proxy (Windows)
 
-## Local vision
+Ported from the author's local kit 1.9.4. It is a DSH-internal, per-origin
+routing layer plus an opt-in browser/OS layer.
 
-`vision_read(path, question?, mode?, maxTokens?, tiles?, precise?)` talks to a
-local `llama-server` over its OpenAI-compatible `/v1` endpoint.
+### Runtime layout and payload
 
-Defaults: `<dshHome>/myxyz/vision/llama` for the runtime and
-`<dshHome>/myxyz/vision/models` for the checkpoint. `VISION_LLAMA_DIR`,
-`VISION_MODEL_DIR` and `VISION_OCR_PYTHON` override them. Model files are
-discovered rather than named: the largest non-`mmproj` `.gguf` is the model and
-any `.gguf` whose name contains `mmproj` is the projector.
+- The npm package ships the helper payload in `lib/github-proxy/bin/`
+  (`GitHubProxyDsh.exe`, `warp-plus.exe`, dependency pin, notices/licenses)
+  and `warm-launcher.vbs`. **It contains no `cache/`, `runtime/`, `logs/`, and
+  no WARP identity.**
+- On first use (or after a package version change), `ensurePayload()` copies
+  the payload into `<dshHome>/myxyz/github-proxy/bin/` and installs
+  `warm-launcher.vbs` next to that directory. The helper resolves its
+  cache/runtime/logs relative to its own executable, so everything writable is
+  under the user's data directory; upgrades replace read-only package files
+  only and leave the WARP identity and logs intact.
+- WARP identity (`bin/cache/primary/wgcf-identity.json`, containing the
+  generated private key/token) is created by the helper on first run and stays
+  local.
 
-Design choices that are not arbitrary:
+### DSH-internal routing (automatic)
 
-- **Images go before text in the request body.** llama.cpp's slot prompt cache
-  matches on prefix, so asking a second question about the same image hits the
-  whole image KV block instead of recomputing it.
-- **`--image-max-tokens` is a ceiling, not a floor.** More visual tokens is not
-  more accurate; past roughly 2860 the model starts misreading small text and
-  can loop on "cannot read".
-- **`mode=ocr` prefers a real OCR engine.** RapidOCR/PP-OCRv6 detects text boxes
-  first and recognises second; a vision-language model guesses at both. When the
-  OCR environment is missing the tool falls back to the model.
-- **`precise=true` is slower and better on small Chinese text, worse on English.**
-  Low-confidence lines are marked so they are not quoted as fact.
+- `startGithubProxy()` runs in the core host row on Windows. It reuses a live
+  helper announced by `bin/runtime/dsh-state.flag` or starts it detached with
+  `--dsh-proxy --dsh-persist --http-port <port> --socks-port <port>` (port
+  31890/31891 preferred; a free loopback port is chosen if occupied).
+- Once WARP is ready, it installs an `undici.Agent` factory as the process-wide
+  dispatcher: the 11 GitHub suffixes and their subdomains get
+  `ProxyAgent(http://127.0.0.1:<port>)`; every other origin gets a direct
+  `Pool`. It also writes a DSH-only git config (`GIT_CONFIG_GLOBAL` for this
+  process) that keeps credentials/identity, removes GitHub mirror rewrites,
+  and adds per-URL proxy entries only for GitHub. The user's real `.gitconfig`
+  is untouched.
+- No `HTTP(S)_PROXY` environment variables are published. `gh` and `curl` stay
+  direct unless the user adds a proxy to that command; SSH git is not covered.
+- If a genuine external proxy is present in the launch environment, the module
+  reports `policy: inherited` and does not override it. If helper/WARP is not
+  ready, the dispatcher is removed (GitHub temporarily direct) and the monitor
+  retries. Non-GitHub traffic never depends on the helper.
+- Disposing the plugin removes the dispatcher and restores the previous
+  `GIT_CONFIG_GLOBAL`, but leaves the warm helper running for the next start.
 
-Model files are discovered by scanning `VISION_MODEL_DIR`, memoised on the
-directory's mtime. Memoising unconditionally was a bug: a checkpoint downloaded
-after the first call stayed invisible and `vision_read` kept reporting it missing
-until the host restarted.
+### Browser acceleration (opt-in)
 
-### The installer
+- Settings → General adds one row (`GithubProxyRow`) that reads
+  `GET /dsh-myxyz/api/github-proxy/status`.
+- Clicking “Enable browser acceleration” runs
+  `browser-pac.ps1 -Action enable -DataDir <data>` and then
+  `autostart.ps1 -Action enable -DataDir <data>` (loopback-only
+  `POST /dsh-myxyz/api/github-proxy/action`). This is the only path that touches
+  OS-level settings:
+  - WinINET `HKCU\...\Internet Settings\AutoConfigURL` points at
+    `http://127.0.0.1:<port>/github-control.pac`; the PAC returns `DIRECT` for
+    every non-GitHub URL. Original values are backed up in
+    `browser-pac-backup.json`; the script only treats the current helper's PAC
+    or the PAC recorded in this plugin's own `browser-pac.json` as its own and
+    refuses to overwrite any other `AutoConfigURL` (including another local
+    GitHub helper's PAC on a different port).
+  - The Run value `DSH MyXYZ GitHub Proxy` launches `wscript.exe //B //Nologo
+    <data>\warm-launcher.vbs`, which starts the helper hidden and stays as a
+    watchdog. Separate from the author's local-kit value name, so both can
+    coexist on one machine.
+- The host keeps the PAC pointed at the current helper port every 30 s while
+  `browser-pac.json` has `enabled: true`, and will not overwrite a foreign PAC.
+- Clicking “Disable browser acceleration” restores the backed-up
+  `AutoConfigURL` and removes the Run value and this plugin's watchdog.
+- **Uninstall caveat**: the system PAC and Run value are user-level state and
+  are not automatically removed by deleting the plugin directory. Turn the
+  setting off first, then remove `<dshHome>/myxyz/github-proxy/`. `stop.ps1`
+  exists in `lib/github-proxy/scripts/` for maintenance after the plugin is
+  disabled.
 
-`lib/vision-install.js` is written in Node rather than as a shell script because
-the harness host *is* Node — the one runtime guaranteed to exist on every
-platform this bundle can load on. One implementation covers Windows, macOS and
-Linux, progress streams straight into the UI, and there is no execution-policy or
-`chmod` step for the user to trip over.
+### Scripts
 
-**Build resolution.** llama.cpp publishes binaries under a nightly tag that the
-stable release points at through a `nightly-tag.txt` asset. The installer reads
-that live, so it follows upstream instead of pinning a build that will eventually
-be deleted. A pinned table (`PINNED_RUNTIME`) is the fallback for networks that
-cannot reach the GitHub API, and the log says which path was taken.
+- `browser-pac.ps1`: `status | enable | disable | sync`, all accept
+  `-DataDir`; helper state is read from `<data>/state.json`.
+- `autostart.ps1`: `status | enable | disable`, writes/removes the current-user
+  Run value and starts/stops only this plugin's watchdog.
+- `stop.ps1`: sends the helper stop event and stops this plugin's watchdog.
+  Because `Local\GitHubProxyDshStop` is shared with the author's local-kit
+  helper, do not run it on a machine where both copies are active unless you
+  intend to stop both.
 
-**Mirror selection is measured, not assumed.** This went through two wrong
-answers before the current one, both disproved on the same machine within an
-hour:
+### Third-party licenses
 
-| Approach | Measured result |
-|---|---|
-| direct GitHub first, no gate | 39 MB took 713 s (~55 KB/s) — works, slow |
-| proxy first (proxy measured 570 KB/s a day earlier) | proxy had fallen to 3.9 KB/s; the install would have taken ~2.8 h |
-| absolute speed floor (40 KB/s) | **both** mirrors rejected → install failed outright |
-| **sample every mirror, keep the fastest** | current design |
-
-A fixed order is wrong because proxy throughput swings by more than an order of
-magnitude day to day. A fixed floor is worse, because it turns a slow network
-into a failed install — and the one successful 39 MB run averaged 55 KB/s, which
-a 40 KB/s floor would have rejected on a slightly worse day.
-
-So each candidate is sampled for `PROBE_MS` (6 s) and ranked by measured
-throughput; a mirror already above `GOOD_SPEED_BPS` (1 MB/s) short-circuits the
-rest. Probing costs no bytes: every sample appends to the same `.part` file that
-the winning mirror then resumes from. The full download afterwards has only a
-stall watchdog (30 s without a byte), never a speed floor, so a slow-but-alive
-mirror is allowed to finish.
-
-**Integrity.** Every file is checked against size and SHA-256. The digests for
-the pinned runtime come from GitHub's release API (`digest` field); the model
-digests were read from the ModelScope repo listing. Verification runs *inside*
-the mirror loop, and a digest mismatch deletes both the file and its `.part` —
-resuming onto bytes that already failed a hash would only produce the same
-failure at the end of a much longer download.
-
-Routing binaries through a third-party proxy is acceptable only because of that
-verification: a tampered mirror cannot produce a body matching GitHub's own
-digest.
-
-**Resume.** A `Range` header is sent on every request including the first, which
-is also the workaround for ModelScope answering a plain GET with HTTP 200 and a
-zero-length body. Interrupted downloads keep their `.part` file, verified by
-cancelling at 96 MB and restarting: the log reported `续传：已有 92.0 MB` and
-continued from there rather than from zero.
-
-**Archive layout.** Release archives differ in whether binaries sit at the root
-or under `build/bin`, and `vision_read` expects a flat directory, so
-`flattenRuntime` walks the extracted tree for `llama-server`, then moves that
-directory's contents up. Extraction uses `tar`, which handles both `.tar.gz` and
-`.zip` on Windows 10 1803+; `Expand-Archive` is the fallback for older installs.
-
-**Measured throughput** (mainland-China network, 2026-12-02): ModelScope
-3.7 MB/s for the model, GitHub direct ~95 KB/s and `gh-proxy.com` ~3.9 KB/s for
-the runtime. The 2.8 GB model is the fast part; the 39 MB runtime is the slow
-one, which is the opposite of what the sizes suggest.
-
-## Sound and restart
-
-`lib/notify-sound.js` is adapted from `dsh-notify-sound-plus` (MIT) and keeps its
-routes (`/dsh-notify/*`) and settings files, so an existing configuration keeps
-working. The left-bottom mute button is deliberately not registered.
-
-The decision runs on the host, driven by `session/event`:
-
-| Event | Sound |
-|---|---|
-| `turn/end` with `reason.kind === 'completed'` | `default:done` |
-| `approval/asked` | approval sound |
-| `turn/end` with `reason.kind === 'error'` | error sound |
-| `turn/end` with `aborted` / `interrupted` / `forked` / `blocked` | silent — the user pressed stop, not the model |
-| muted | silent |
-
-Verified by driving `turn/end` through the real listener: a completed turn set
-`sound: "default:done"` and incremented `seq`; an aborted turn left `seq`
-unchanged; a mute request suppressed the next one. Playback itself is the
-client's job — it polls `/dsh-notify/state` and synthesises the tone in the
-browser — so speaker output needs a browser to verify, which is why this is
-stated as a host-side decision rather than an audible result.
-
-`lib/restart.js` only acts under the desktop shell: it detects
-`ELECTRON_RUN_AS_NODE=1`, a non-node `execPath` and a real parent pid. It writes a
-handoff description and spawns a detached helper that stops only the Electron main
-process, so the host child can flush sessions before the replacement starts. The
-account-menu entry is only injected after `/state` confirms `desktop: true`, so a
-plain `dsh web` session never shows a button that cannot work.
-
-## Browser automation is not bundled, by measurement
-
-An MCP row for Playwright was deliberately left out, and this is a tested
-conclusion rather than an omission:
-
-- The row needs an absolute path to the MCP server script. Hardcoding
-  `C:\Program Files\nodejs\node.exe` and a global npm path — the approach an
-  earlier local bundle used — cannot work on another machine.
-- Registering the MCP client from code is not possible here either: importing
-  `@deepseek-ai/dsh-mcp-client` from a plugin fails with
-  `ERR_MODULE_NOT_FOUND`, because the bundle has no `node_modules` and DSH
-  packages resolve from the installation.
-- `command: npx` is not portable: with no shell, Windows returns `ENOENT` for
-  `npx` and `EINVAL` for `npx.cmd`. Only `process.execPath` spawns reliably.
-- The official `@deepseek-ai/dsh-experimental-browser-use-playwright-mcp` bundle
-  does not exist in this DSH build, so there is no one-click substitute.
-
-What does work is the desktop tools plus a manual row. Users who want browser
-automation can add this to their profile patch with their own absolute paths:
-
-```yaml
-- insert:
-    - id: playwright-mcp
-      name: '@deepseek-ai/dsh-mcp-client'
-      config:
-        serverName: playwright
-        transport: stdio
-        command: 'C:\Program Files\nodejs\node.exe'
-        args:
-          - 'C:\Users\<you>\AppData\Roaming\npm\node_modules\@playwright\mcp\cli.js'
-          - '--headless'
-          - '--browser'
-          - 'chrome'
-        failOnStartupError: false
-```
-
-`npm i -g @playwright/mcp` provides the script (0.0.86 verified on npm). For
-reading a page rather than driving one, `web_fetch` already covers the common
-case.
+- GitHub-Control helper (MIT): `lib/github-proxy/GITHUB-CONTROL-LICENSE`.
+- warp-plus 1.2.6 (MIT): `lib/github-proxy/bin/licenses/warp-plus-LICENSE`;
+  provenance and pinned hashes in `lib/github-proxy/bin/THIRD-PARTY-NOTICES.md`
+  and `lib/github-proxy/bin/dependencies/warp-plus.txt`.
 
 ## Known limits
 
-- Desktop tools are Windows-only, and Chromium/Electron windows expose almost no
-  UI Automation tree unless accessibility is enabled — use a screenshot and
-  coordinates there.
-- Local vision quality is bounded by the model you install. A 4B checkpoint reads
-  signage and screenshots well and cannot be trusted for every small glyph: in
-  testing it read a path containing `myxyz-ui` as `myxyz-uf`, and the same class
-  of misread happens on licence plates, serial numbers and small labels.
-- The Workspaces page only lists registered workspaces.
-- `desktop_*` runs on the host, outside the file sandbox. That is inherent to
-  desktop control, not an oversight.
-- Browser automation is not included; see the section above for the manual recipe.
+- GitHub-only proxy: Windows only. `gh`, `curl`, SSH-form git and applications
+  that do not read WinINET PAC are not accelerated automatically. Firefox may
+  or may not honour the system PAC depending on its own settings.
+- The browser layer requires an explicit click in Settings → General; the
+  DSH-internal routing does not touch OS settings.
+- Helper/WARP cold start can take several seconds after a reboot; GitHub falls
+  back to direct during that time.
+- The letter, memory page, sound playback and proxy row require a browser
+  client; restart requires the Desktop shell.
+- Numeric shortcuts are model-executed skill instructions, not a deterministic
+  command parser.
+- The sound engine synthesises tones in the browser; audible output needs a
+  working audio device and has not been verified by an automated headless check.

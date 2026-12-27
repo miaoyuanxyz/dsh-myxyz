@@ -1,67 +1,47 @@
 # dsh-myxyz
 
-A companion bundle for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) that fills in the pieces a fresh install leaves out: a global rule set shared by every workspace, a persona and experience log *per* workspace, desktop control, local vision, and a few everyday conveniences.
+**A pocketful of daily wins for DeepSeek Harness: it chimes when it's done, restarts from your avatar, browses headless-first, and remembers what you'd hate to lose.**
 
-English | [中文](README.zh.md)
+Stop stacking tiny plugins. Install dsh-myxyz once and a few daily chores are already handled:
 
-## What it adds
+- **Sound cues: a little “ding” when the work is done.** Distinct sounds and system notifications for a finished answer, a question waiting for you, an approval request, or an error. Preview them, switch modes, mute them — without a mute horn cluttering the composer. Go make tea; it will call you when the results are ready.
+- **Quick Restart: one click under your avatar.** Changed a setting or a plugin? Open the bottom-left account menu and hit “Restart”. It reloads itself — no window hunting, no shortcut to memorise.
+- **Headless by default, quietly getting things done.** The starter memory carries a simple habit: run browsers headless; when it needs you to scan a code or see the result, ask first and attach to the Chrome you're already using instead of opening a new window. Pair it with your own browser skill and it works while you sip your tea. (The plugin does not bundle a browser automation tool — this is a default behaviour rule.)
+- **Type `4`. Keep what you learned.** End a conversation by sending just **`4`**. DSH folds this session's worth-keeping lessons, traps and reusable commands into the current workspace's `经验库.md`. Later, send `7` to chat with the relevant experience already located; send `6` to turn a proven flow into a repeatable skill. One task, one workspace, and the experience stays where it belongs.
+- **Global memory, one page, every session.** Two lists — *Must do* and *Must not do* — are injected into every workspace and every session. Save and it takes effect on your very next message; no restart. Fresh installs ship with a starter set; the first edit writes the whole set to your own file.
+- **GitHub without the headache (Windows).** A bundled GitHub-only proxy: only GitHub domains go through WARP; everything else goes direct. No global proxy, no hosts edits, no certificates. DSH's own GitHub traffic is accelerated automatically; to accelerate GitHub in your browser too, flip on **GitHub-only proxy** under Settings → General (it sets a GitHub-only system PAC and a current-user login autostart, and turns both off again when disabled).
 
-**Settings → Memory**
-Long-lived rules in two buckets, *always do* and *never do*, injected into the system prompt of every session in every workspace. Edit them in the UI; a change applies on the next message, no restart.
+Enabled? You also get **a short letter from the author** — an overlay, not a chat message and not a prompt; dismissed once and out of the way.
 
-The bundle ships with a default rule set baked in (`lib/default-memory.json`:
-9 rules — 7 *always do* + 2 *never do*, synced on 2026-12-20 with the trimmed
-set in active use).
-On a fresh install, where no rule file exists yet, those defaults serve
-immediately — a new DSH plus this plugin behaves like the machine it came
-from, with no setup. They are a seed, not a cage: a user's own file always
-wins, nothing is overwritten, and the first edit persists the full set —
-defaults included — to `~/.agents/global-memory.json`.
+## Up and running in three minutes
 
-**Settings → Workspaces**
-DeepSeek Harness already loads `<workspace>/AGENTS.md` and the skills under `<workspace>/.dsh/skills`, but gives you no way to create or maintain them. This page lists every registered workspace, shows whether it has a persona, an experience log and skills, and scaffolds or edits them in place:
-
-| File | What it is for |
+| I want to… | Do this |
 |---|---|
-| `AGENTS.md` | persona, responsibilities, red lines, local workflow |
-| `经验库.md` | facts and traps learned in this workspace only |
-| `交接-<project>-<date>.md` | one-page handoff notes for a project |
-| `.dsh/skills/<name>/SKILL.md` | skills that exist in this workspace only |
+| Set long-lived rules for the assistant | Settings → **Global memory** → add under Must do / Must not do |
+| Keep this session's experience | Send **just `4`** |
+| Turn a proven flow into a skill | Send **just `6`** |
+| Chat with this workspace's experience | Send **just `7`** |
+| Reload the plugin or settings | Account menu at the bottom left → **Restart** |
+| Adjust reminders | Settings → General → **Sound reminders** |
+| Accelerate GitHub in the browser too | Settings → General → **GitHub-only proxy** → “Enable browser acceleration” |
 
-That is the whole idea: each folder gets its own character and its own memory, and nothing leaks between folders.
+## Numeric shortcuts
 
-**Settings → Local vision**
-`vision_read` reads images with a model running on your own machine, so a
-text-only model can still see photos, screenshots and interfaces. The runtime
-and checkpoint are ~2.8 GB, so they are not shipped inside the plugin — the page
-installs them for you:
+| Send only this character | What happens |
+|---|---|
+| `4` | Fold this conversation's lessons, traps and preferences into the current workspace's `经验库.md`; merge by topic, no handoff doc, never auto-promoted to global |
+| `6` | Extract the workflow that actually ran cleanly into replayable steps; only when it is worth reusing does it become a workspace skill in `.dsh/skills/<name>/SKILL.md` |
+| `7` | Chat with experience: locate only the relevant entries in this workspace's `经验库.md` for the current topic, without reading the whole file |
 
-- one-click install with a size/time estimate shown **before** anything downloads
-- mirror failover (GitHub direct ↔ proxy; ModelScope ↔ Hugging Face ↔ hf-mirror)
-- a throughput gate that abandons a crawling mirror after a few seconds instead
-  of hanging on it, and resumes the bytes already fetched from the next one
-- resumable downloads, so an interrupted install continues where it stopped
-- SHA-256 verification of every file against the digest GitHub's own release API
-  reports, so a corrupt mirror cannot slip a bad binary through
-- a live progress bar, speed, ETA and log; cancel at any time
-- the llama.cpp build is resolved from upstream's current nightly tag, so the
-  installer follows releases instead of pinning a build that will be deleted
+Only a message that is **exactly** that one digit triggers them: `4.`, `第 4 点` and `66` do not. The shortcuts are carried out by the bundled `session-handoff` skill — not a hard-coded key handler — so DSH follows the workflow above.
 
-Prefer to do it yourself, or need a platform with no prebuilt binary? The page
-also hands you a setup prompt to paste into any session, where an agent installs
-and verifies it with you watching.
+## GitHub-only proxy (Windows)
 
-**Desktop tools**
-Nine `desktop_*` tools on Windows — window list, UI Automation tree, screenshot, click, type, key, scroll, drag, wait. They replace a separate desktop MCP server with one bundle and no Python service.
-
-**Also**
-
-- `web_search_multi` — queries five keyless AI sources concurrently (Exa, Tavily, Keenable, Firecrawl, AnySearch), plus Bing RSS (both markets + a filler-word-free short query) and Baidu; deduplicates by normalised URL, fuses with weighted RRF, and reports each source's hit count and failure reason. `source:"npm"` finds packages, `source:"github"` finds repositories.
-- `reasoning_effort` — read and switch the current session's reasoning effort.
-- Sound and system-notification reminders when a task finishes, asks a question, needs approval or fails.
-- A *Restart* entry in the desktop account menu.
-- Nine bundled skills: `web-research`, `session-handoff`, `context-budget`, `ponytail`, `playwright-cli`, `server-ssh`, `douyin-open-cli`, `qinglong-script-flow`, `dsh-plugin-release`.
-- Removes the blank space the chat leaves below the last message, and fixes the inverted running/done status colours.
+- **Inside DSH, automatic.** Model calls, `web_fetch`, Node's global `fetch` and git send only GitHub domains to a local loopback helper; every other host uses a direct pool and never touches the helper.
+- **Browser, opt-in.** Only after you click “Enable browser acceleration” does the plugin set a GitHub-only system PAC and a current-user login autostart. Turning it off restores the previous values.
+- **GitHub only:** `github.com`, `githubusercontent.com`, `githubassets.com`, `github.io`, `github.dev`, `github.blog`, `githubapp.com`, `githubcopilot.com`, `githubstatus.com`, `ghcr.io`, `git.io` and their subdomains.
+- **No global side effects:** no `HTTP(S)_PROXY` in the environment, no `hosts` edit, no certificate install, no admin rights. `gh` and `curl` stay direct by default.
+- The first start waits a few seconds for WARP to warm up; GitHub falls back to direct during that time and nothing else is affected.
 
 ## Install
 
@@ -71,92 +51,26 @@ From the plugin market, or:
 dsh plugin --profile <your profile> add dsh-myxyz
 ```
 
-Or point **Plugins → Add plugin** at this directory.
+Or use **Plugins → Add plugin** and point it at this directory.
 
-Requires DeepSeek Harness `^0.3.0-rc.1`. No runtime dependencies.
+Requires DeepSeek Harness `^0.4.0-rc.1`.
 
-This bundle needs a **web profile** (the desktop app or `dsh web`), because its
-three pages live in Settings. In a bare `dsh-base` profile it stays pending and
-adds nothing.
+- Settings pages, the letter and sound playback need a browser-capable profile (Desktop or `dsh web`).
+- **Restart** appears only inside the Desktop (Electron) shell.
+- The GitHub-only proxy is Windows-only; other platforms skip it without affecting anything else.
+- Do not enable it alongside another plugin that registers the same tools or writes the same global-memory file (`~/.agents/global-memory.json`).
 
-Do not enable it next to another bundle that already registers the same tool
-names (`desktop_*`, `vision_read`, `reasoning_effort`, `web_search_multi`) —
-turn the other one off first.
+## Boundaries and honest notes
 
-**Browser automation** is not bundled: the MCP row needs an absolute path to the
-`@playwright/mcp` entry point, which cannot be made portable inside a static
-patch. Install the official bundle
-`@deepseek-ai/dsh-experimental-browser-use-playwright-mcp` if you want it.
-
-## Platform support
-
-The bundle ships as two loader rows so that a profile without a browser still
-gets the tools:
-
-| Row | Requires | Provides |
-|---|---|---|
-| `dsh-myxyz` | `systemPrompt`, `tools`, `llm`, `skills` — all in `dsh-base` | tools, global-memory prompt section, bundled skills |
-| `dsh-myxyz/web` | `webServer` | the three Settings pages' back-end |
-
-| Platform | Tools | Settings pages | Desktop control | Restart entry | Vision install |
-|---|---|---|---|---|---|
-| Windows desktop | all | yes | yes | yes | yes (Vulkan, arm64 Vulkan) |
-| Windows `dsh web` | all | yes | yes | no (not Electron) | yes |
-| macOS | all except `desktop_*` | yes | no | no | yes (arm64 / x64) |
-| Linux | all except `desktop_*` | yes | no | no | yes (x64 / arm64 CPU) |
-| headless / ACP / SDK | all except `desktop_*` | no (no web server) | no | no | via the CLI or by placing files |
-
-Nothing here is fatal on an unsupported platform: the desktop tools simply are
-not registered, and the restart menu entry is only injected after the host
-confirms it is running under the desktop shell.
-
-## Notes and limits
-
-- Desktop tools are **Windows only** and run on the host, outside the file sandbox.
-- Local vision is optional; without it `vision_read` reports what is missing instead of failing the whole bundle.
-- **Browser automation is not included.** The MCP row needs an absolute path to the server script, which cannot be made portable; `npx` does not spawn without a shell on Windows, and the official Playwright bundle does not exist in this DSH build. `docs/DETAIL.md` has a tested manual recipe. Reading pages is covered by `web_fetch`.
-- Tile-based reading (`tiles=auto`) shells out to `ffmpeg`. Without it, tiling is skipped and the whole image is sent instead.
-- The Workspaces page lists only workspaces the harness has registered.
-- Everything this plugin writes lives under `<dshHome>/myxyz/`, **except global memory**, which lives in `~/.agents/global-memory.json` so that your rules survive uninstalling the plugin.
-- Sound settings are read from `~/.dsh/.dsh-notify-settings.json`, the path used by the upstream `dsh-notify-sound-plus`, so an existing configuration carries over. Disable that plugin if you still have it, or you will see two sound rows.
-
-## Reusing a runtime you already have
-
-The installer defaults to `<dshHome>/myxyz/vision/`, but it never insists on
-downloading. If you already have a llama.cpp build and a Qwen3-VL checkpoint
-somewhere else, point the plugin at them instead of fetching 2.8 GB again:
-
-| Variable | Meaning | Default |
-|---|---|---|
-| `VISION_ROOT` | base directory for runtime, models and OCR | `<dshHome>/myxyz/vision` |
-| `VISION_LLAMA_DIR` | directory holding `llama-server` | `<VISION_ROOT>/llama` |
-| `VISION_MODEL_DIR` | directory holding the `.gguf` files | `<VISION_ROOT>/models` |
-| `VISION_OCR_PYTHON` | Python interpreter with `rapidocr` installed | `<VISION_ROOT>/ocr-env/...` |
-| `VISION_PORT` | port for the local server | `8092` |
-| `VISION_IMAGE_MAX_TOKENS` | visual-token ceiling | `2860` |
-
-Model files are found by scanning `VISION_MODEL_DIR`, not by an exact filename:
-the largest `.gguf` whose name does not contain `mmproj` is used as the model,
-and any `.gguf` with `mmproj` in its name as the projector. So an existing
-download with a different quantisation in its name still works.
-
-## Numeric shortcuts
-
-| Input | Action |
-|---|---|
-| `4` | Write this conversation's qualifying lessons into the workspace `经验库.md` |
-| `6` | Extract the workflow that actually ran cleanly into replayable steps or a skill |
-| `7` | Answer with context: read `经验库.md` and the newest `交接-*.md` first |
-
-Only a message that is *just* the digit counts; `4.`, `66`, `第 4 点` do not.
-
-`4` and `6` answer different questions: `4` is *what did I learn*, `6` is *how do
-I do this again*. A session may earn one, both or neither — when it earns
-neither, the honest reply is that nothing qualified, not a padded entry.
+- **Global memory** lives in `~/.agents/global-memory.json`; uninstalling the plugin never deletes rules you wrote. The bundled starter set is only a seed when no file exists; the first edit writes the full set to your file.
+- **Plugin state** (letter acknowledgement, proxy config and logs, restart handoff records) lives under `<dshHome>/myxyz/`.
+- **Workspace experience** is plain Markdown in your workspace, read and updated by DSH according to the bundled skill. Removing the plugin leaves it untouched.
+- **GitHub proxy** generates its own WARP identity cache containing a machine-local private key; it stays under `<dshHome>/myxyz/github-proxy/` and is never shipped in the package. Before uninstalling, turn off “GitHub-only proxy” in Settings → General and remove `<dshHome>/myxyz/github-proxy/`; removing the plugin alone does not undo the system PAC or the login entry.
+- Third-party licenses and notices for GitHub-Control and warp-plus (MIT) ship with the package under `lib/github-proxy/`.
 
 ## License
 
-MIT. `lib/notify-sound.js` is adapted from `dsh-notify-sound-plus` (MIT); see `LICENSE`.
+MIT. `lib/notify-sound.js` is adapted from `dsh-notify-sound-plus` (MIT); see `LICENSE`. Third-party notices for the GitHub proxy are in `lib/github-proxy/GITHUB-CONTROL-LICENSE`, `lib/github-proxy/bin/THIRD-PARTY-NOTICES.md` and `lib/github-proxy/bin/licenses/warp-plus-LICENSE`.
 
 ## Listing authorization
 

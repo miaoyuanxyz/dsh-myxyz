@@ -2,41 +2,32 @@
  * Core host row of dsh-myxyz.
  *
  * What this row adds:
- *  1. Global memory — rules the user maintains in Settings → Memory, injected
- *     into every agent's system prompt (lib/global-memory.js).
- *  2. Bundled skills — nine of them (search discipline, session close-out,
- *     context budgeting, coding discipline, browser CLI, server ops, Douyin
- *     automation, Qinglong scripts, plugin release), registered through the
- *     skill provider seam so they never land in the user's skill directory.
- *  3. Desktop tools (`desktop_*`) over Windows UI Automation (lib/desktop.js).
- *  4. Local vision (`vision_read`) over a local llama.cpp server (lib/vision.js).
- *  5. `reasoning_effort` — read and switch the session's reasoning effort
- *     (lib/effort.js).
- *  6. `web_search_multi` — five keyless AI search sources plus Bing/Baidu,
- *     weighted RRF fusion, per-source diagnostics, and npm/GitHub vertical
- *     search (lib/search.js, lib/search-engines.js, lib/search-keyless.js).
- *  7. Sound and system-notification reminders (lib/notify-sound.js), which
+ *  1. Global memory — rules the user maintains in Settings → Global memory,
+ *     injected into every agent's system prompt (lib/global-memory.js).
+ *  2. One bundled skill (`session-handoff`) that handles the numeric shortcuts:
+ *     `4` settles experience into the current workspace, `6` turns a proven
+ *     flow into a skill, `7` chats with locating relevant experience first.
+ *  3. Sound and system-notification reminders (lib/notify-sound.js), which
  *     declares its own `webServer` dependency and stays inert without one.
+ *  4. GitHub-only egress proxy (lib/github-proxy/index.js). Windows only, and
+ *     optional at runtime: a failure here never blocks the rest of the plugin.
  *
- * The Settings back-end (memory, workspace and installer routes) lives in
- * `web.js` as a second loader row, so this row can activate on profiles that
- * have no web server at all.
+ * The Settings back-end (memory, letter, restart and proxy control routes)
+ * lives in `web.js` as a second loader row, so this row can activate on
+ * profiles that have no web server at all.
  *
- * Every part is optional at runtime: a missing model, a non-Windows platform or
- * an unavailable service drops that one capability and logs why, instead of
- * preventing the bundle from loading. A plugin that cannot load takes the whole
- * harness down on boot, so this rule matters more than any single feature.
+ * Every part is optional at runtime: an unavailable service, helper or file
+ * drops that one capability and logs why, instead of preventing the bundle from
+ * loading. A plugin that cannot load takes the whole harness down on boot, so
+ * this rule matters more than any single feature.
  */
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { installGlobalMemoryPrompt } from './lib/global-memory.js'
-import { registerDesktopTools } from './lib/desktop.js'
-import { registerVisionTools } from './lib/vision.js'
-import { registerEffortTools } from './lib/effort.js'
-import { registerSearchTools } from './lib/search.js'
 import notifySound from './lib/notify-sound.js'
+import { startGithubProxy } from './lib/github-proxy/index.js'
 
 /**
  * Services this row requires. All four ship in `dsh-base`, so the row activates
@@ -46,7 +37,7 @@ import notifySound from './lib/notify-sound.js'
  */
 export const inject = ['systemPrompt', 'tools', 'llm', 'skills']
 
-/** Where the bundled skills live inside this package. */
+/** Where the bundled skill lives inside this package. */
 const SKILL_ROOT = join(dirname(fileURLToPath(import.meta.url)), 'skills')
 
 /**
@@ -54,24 +45,6 @@ const SKILL_ROOT = join(dirname(fileURLToPath(import.meta.url)), 'skills')
  * skill (project roots rank 100-300, user roots 400-500) always overrides ours.
  */
 const BUNDLED_SKILL_RANK = 600
-
-/**
- * Tool usage notes. A few lines in the system prompt, so the model reaches for
- * the right tool without the user having to spell it out every session.
- * The desktop line is only emitted on Windows, where those tools exist.
- */
-function toolHints() {
-  const lines = [
-    '## dsh-myxyz tools',
-    '- `web_search_multi`: prefer it over the built-in `web_search` when you need citable sources. It queries five keyless AI sources concurrently (Exa, Tavily, Keenable, Firecrawl, AnySearch), plus Bing RSS and Baidu, merges them with weighted RRF after URL deduplication, reports each source\'s hit count and failure reason, and returns a citable list (title / url / snippet / engine). Use `source:"npm"` to find packages/DSH plugins and `source:"github"` to find repositories. Follow up with `web_fetch` for page text.',
-    '- `vision_read`: reads an image with a local model. Use `mode=ocr` for screenshots and dense text, `mode=ui` for interface elements, `precise=true` when small Chinese text must be exact. If it says the model is missing, point the user at Settings → Local vision.',
-    '- `reasoning_effort`: reads and switches this session\'s reasoning effort. Switch only when the route declares the effort; a rejection is final, do not retry it.',
-  ]
-  if (process.platform === 'win32') {
-    lines.push('- `desktop_*`: Windows UI Automation tools. They run on the host and are not constrained by the file sandbox, so confirm with the user before typing into or clicking anything you did not open.')
-  }
-  return lines.join('\n')
-}
 
 /**
  * Parse a SKILL.md frontmatter block.
@@ -181,20 +154,6 @@ export async function apply(ctx) {
 
   registerBundledSkills(ctx)
 
-  // Tool hints: a few lines of text. Failing to add them must not affect the
-  // routes registered above.
-  try {
-    const disposeHints = ctx.systemPrompt.section({
-      name: 'myxyz:tool-hints',
-      order: 600,
-      interpolate: false,
-      text: () => toolHints(),
-    })
-    if (typeof disposeHints === 'function') ctx.effect(() => disposeHints, 'dsh-myxyz: tool hints')
-  } catch (error) {
-    console.error('[dsh-myxyz] tool hints unavailable:', error?.message ?? error)
-  }
-
   // Sound reminders: failure only loses the chime.
   try {
     await notifySound.apply(ctx, {})
@@ -202,35 +161,16 @@ export async function apply(ctx) {
     console.error('[dsh-myxyz] notify sound unavailable:', error?.message ?? error)
   }
 
-  // Desktop tools are optional: a failure must not take the memory routes down.
-  try {
-    const disposer = await registerDesktopTools(ctx)
-    if (typeof disposer === 'function') ctx.effect(() => disposer, 'dsh-myxyz: desktop tools')
-  } catch (error) {
-    console.error('[dsh-myxyz] desktop tools unavailable:', error?.message ?? error)
-  }
-
-  // Local vision: optional, loses only this tool when the runtime is missing.
-  try {
-    const disposeVision = await registerVisionTools(ctx)
-    if (typeof disposeVision === 'function') ctx.effect(() => disposeVision, 'dsh-myxyz: vision tools')
-  } catch (error) {
-    console.error('[dsh-myxyz] vision tools unavailable:', error?.message ?? error)
-  }
-
-  // Reasoning effort: optional, loses only this tool when the llm service is absent.
-  try {
-    const disposeEffort = registerEffortTools(ctx)
-    if (typeof disposeEffort === 'function') ctx.effect(() => disposeEffort, 'dsh-myxyz: reasoning effort tool')
-  } catch (error) {
-    console.error('[dsh-myxyz] reasoning effort tool unavailable:', error?.message ?? error)
-  }
-
-  // Multi-engine search: optional, loses only this tool.
-  try {
-    const disposeSearch = registerSearchTools(ctx)
-    if (typeof disposeSearch === 'function') ctx.effect(() => disposeSearch, 'dsh-myxyz: multi-engine search tool')
-  } catch (error) {
-    console.error('[dsh-myxyz] multi-engine search tool unavailable:', error?.message ?? error)
+  // GitHub-only proxy: Windows only. The DSH-internal routing starts with the
+  // plugin; browser PAC and login autostart stay opt-in through Settings.
+  if (process.platform === 'win32') {
+    try {
+      const handle = await startGithubProxy()
+      if (handle && typeof handle.dispose === 'function') {
+        ctx.effect(() => handle.dispose, 'dsh-myxyz: github proxy')
+      }
+    } catch (error) {
+      console.error('[dsh-myxyz] github proxy unavailable:', error?.message ?? error)
+    }
   }
 }

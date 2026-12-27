@@ -1,7 +1,7 @@
 {
   "name": "dsh-myxyz",
-  "version": "0.3.0",
-  "description": "Global memory, a persona and experience file for every workspace, desktop control, local vision and multi-engine search for DeepSeek Harness.",
+  "version": "0.4.0",
+  "description": "Daily wins for DeepSeek Harness: friendly sound cues, one-click Restart in the avatar menu, headless-first browser habits in the starter memory, memory that sticks (send 4), a first-run letter, and a GitHub-only proxy on Windows.",
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -16,30 +16,31 @@
     "index.js",
     "web.js",
     "client.js",
-    "lib/**/*.js",
-    "lib/**/*.cjs",
-    "lib/*.json",
-    "lib/**/*.ps1",
-    "lib/**/*.py",
+    "lib/**",
     "skills/**",
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
+    "assets/**",
+    "screenshots.json",
     "icon.svg",
     "LICENSE",
     "README.md",
     "README.zh.md"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-rc.1"
   },
   "keywords": [
     "dsh",
     "dsh-plugin",
     "deepseek-harness",
     "global-memory",
-    "workspace",
-    "agent-memory"
+    "experience",
+    "restart",
+    "sound-reminder",
+    "github-proxy",
+    "warp"
   ],
   "license": "MIT",
   "repository": {

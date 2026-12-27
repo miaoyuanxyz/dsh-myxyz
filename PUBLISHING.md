@@ -1,110 +1,54 @@
 # Publishing
 
-How to get this plugin installable by other people and listed in the market.
-Nothing here is automatic; every step is a command you run or a page you click.
+How to make this plugin installable and keep its market listing accurate.
 
-## 1. Push the repository
+## 1. Repository and package
 
-The plugin is not installable by anyone until it exists at a URL. Local commits
-are not publication.
+- Repository: `https://github.com/miaoyuanxyz/dsh-myxyz`
+- npm package: `dsh-myxyz`
+- The repository needs the `dsh-plugin` topic.
+- `package.json` declares `dsh.bundle` and `dsh.client`.
 
-```bash
-cd E:/Work/dsh-myxyz
-git remote add origin https://github.com/miaoyuanxyz/dsh-myxyz.git
-git push -u origin main
-```
-
-Then, on the repository page: **Settings → Topics → add `dsh-plugin`**. The
-catalog requires that topic; without it the submission is rejected.
-
-## 2. Wait a day
-
-The catalog's CI checks that the repository is at least **1 day old** when the
-pull request runs. A repo created and submitted within the same hour fails with
-a red X and no reviewer involved. Pushing today and submitting tomorrow is the
-normal path; resubmitting later carries no penalty.
-
-## 3. Optional but recommended: a prebuilt tarball
-
-Marketplaces prefer a prebuilt package over building from source, and a release
-asset also gives users a stable download:
+Build a local tarball to inspect what ships:
 
 ```bash
-cd E:/Work/dsh-myxyz
-npm pack                                  # produces dsh-myxyz-0.1.0.tgz
+npm pack
 ```
 
-Attach `dsh-myxyz-0.1.0.tgz` to a GitHub Release tagged `v0.1.0`, then point the
-catalog entry at it. Two rules matter:
+The GitHub proxy payload includes two Windows executables and their third-party
+notices. The package must never include a WARP identity cache (`wgcf-identity.json`),
+runtime logs or `dsh` data directories. All of those live under
+`<dshHome>/myxyz/github-proxy/` at runtime.
 
-- the asset name must **not** carry a version if you use
-  `releases/latest/download/...` — that path resolves `latest` at request time
-  but takes the filename literally, so a versioned name works today and 404s on
-  the next release;
-- or pin the tag and keep the version in the filename, which is the normal
-  convention and never rots.
+## 2. Pre-publish checks
 
-Nothing here requires npm. Publishing to npm only adds a download count.
+- `node --check` every `.js` / `.cjs` file; parse every `.json` file.
+- Load the package in an isolated profile against the target DSH version
+  (`--dump-config`; both loader rows must compose, no `incompatible-version`).
+- On Windows, exercise the first-run letter once (shown, dismissed, state file),
+  the memory page save, the restart entry (Desktop shell), and the proxy
+  status row. Do not enable system-level browser acceleration on a shared
+  machine without intending to change its WinINET PAC and Run key.
+- Confirm the published claims against the source; the plugin no longer carries
+  workspaces, OCR, desktop tools, multi-engine search or personal skills.
 
-## 4. Submit the catalog entry
+## 3. Market entries
 
-The market list lives in
-[`awesome-dsh-plugin/awesome-dsh-plugin`](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin),
-**not** in the market app's own repository. One file per plugin:
+`market-entry.yml` is a reference copy of the awesome-dsh-plugin entry
+(`data/plugins/miaoyuanxyz__dsh-myxyz.yml`). When the description, category,
+icon or repository URL changes, update that entry via a pull request. Once
+listed, the market follows npm `latest` automatically for version updates.
 
-```
-data/plugins/miaoyuanxyz__dsh-myxyz.yml
-```
+## 4. What a reviewer reads
 
-The payload is in `market-entry.yml` in this repository — copy those lines
-(without this repo's comment header) into the new file. The filename must equal
-the slug the `url` produces, which is why it is `miaoyuanxyz__dsh-myxyz.yml`.
+Keep the description literal:
 
-Then open a pull request against that repository. One entry is enough; a PR may
-carry at most three.
-
-### What CI checks
-
-| Check | Requirement |
-|---|---|
-| filename | equals the slug from `url` |
-| `url` | `https://github.com/owner/repo` shape |
-| `category` | one of the documented values |
-| `description.en` | present, non-empty, single line |
-| `icon` / `tarball` | GitHub-hosted, correct file type |
-| repository | declares `dsh.bundle` in `package.json` |
-| repository age | at least 1 day old |
-
-`package.json` here already declares both `dsh.bundle` and `dsh.client`.
-
-## 5. What a reviewer reads (CI cannot check this)
-
-A maintainer opens the repository and checks the entry's claims against the
-code. Keep the description literal:
-
-- do not claim browser automation (it is not bundled — see `docs/DETAIL.md`)
-- do not claim macOS or Linux desktop control (Windows only)
-- do not claim the vision model ships with the plugin (it is downloaded by the
-  installer)
-- numbers, if any, must match reality
-
-Overstating is the usual reason an otherwise fine plugin is sent back.
-
-## 6. After the PR
-
-- A maintainer may apply `held: author` and ask for a change. Push to the same
-  branch and leave one comment; do not open a new PR.
-- Once merged, the README is regenerated automatically — do not edit it by hand.
-- The list only filters by repository state; entries whose repo is archived or
-  dormant get removed after review.
-
-## Local pre-check
-
-To run the catalog's own validation before submitting:
-
-```bash
-git clone https://github.com/awesome-dsh-plugin/awesome-dsh-plugin
-cd awesome-dsh-plugin
-npm ci
-node scripts/generate-readme.mjs    # exits non-zero and names the problem
-```
+- Global memory uses `~/.agents/global-memory.json`; it is prompt-level rules,
+  not a memory database or automatic summarizer.
+- The numeric shortcuts are implemented by the bundled `session-handoff`
+  skill; they are not hard-coded UI commands.
+- The GitHub-only proxy is **Windows-only**. DSH-internal routing is automatic;
+  browser acceleration is opt-in and changes the current user's WinINET PAC
+  and Run key. Do not describe it as a global VPN or as working on macOS/Linux.
+- The package does not contain WARP credentials or an identity cache.
+- Third-party components remain MIT with notices included.
