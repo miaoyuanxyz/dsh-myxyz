@@ -3,6 +3,19 @@
 What this bundle is, how each part works, and where its edges are. If you only
 want to install it, read the README.
 
+## 0.4.3 — bundled method skills and weighted experience
+
+- `session-handoff` is synced to the weighted experience workflow: each entry
+  carries a 1–5 weight and a real-use count, with `top`, `use`, `set`, `list`
+  and `seed` provided by the bundled `scripts/experience.mjs`. Its local
+  absolute paths and workspace-specific examples were replaced with
+  skill-directory-relative instructions.
+- Two self-contained method skills are now bundled: `context-budget` (long-task
+  planning and output/token discipline) and `ponytail` (minimal complete
+  changes, including its `references/` guides). Their local-machine and
+  external-skill dependencies were removed.
+- No host, web or UI behaviour changed beyond the bundled skill content.
+
 ## 0.4.2 — clearer install metadata
 
 - The READMEs now show explicit `--profile web` and `--profile desktop`
@@ -69,7 +82,9 @@ lib/github-proxy/paths.js      package payload vs per-user data paths
 lib/github-proxy/bin/          helper executables, notices and licenses (no WARP identity)
 lib/github-proxy/scripts/      browser-pac.ps1, autostart.ps1, stop.ps1
 lib/github-proxy/warm-launcher.vbs  hidden login watchdog template
-skills/session-handoff/        the 4 / 6 / 7 skill (+ handoff template)
+skills/session-handoff/        the 4 / 6 / 7 skill, weighted experience script and handoff template
+skills/context-budget/         long-task planning and context/token discipline
+skills/ponytail/               minimal-complete-change method (+ references/)
 ```
 
 Plugin state lives under `<dshHome>/myxyz/`. The one deliberate exception is

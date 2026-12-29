@@ -35,6 +35,8 @@ Enabled? You also get **a short letter from the author** — an overlay, not a c
 
 Only a message that is **exactly** that one digit triggers them: `4.`, `第 4 点` and `66` do not. The shortcuts are carried out by the bundled `session-handoff` skill — not a hard-coded key handler — so DSH follows the workflow above.
 
+The bundle also ships two self-contained method skills: `context-budget` (long-task planning and context/token discipline) and `ponytail` (minimal complete changes, with its three reference guides). The new `session-handoff` keeps a lightweight 1–5 weight and real-use count with each experience entry; its `7` lookup ranks by weight.
+
 ## GitHub-only proxy (Windows)
 
 - **Inside DSH, automatic.** Model calls, `web_fetch`, Node's global `fetch` and git send only GitHub domains to a local loopback helper; every other host uses a direct pool and never touches the helper.

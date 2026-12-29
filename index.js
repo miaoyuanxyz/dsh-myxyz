@@ -4,9 +4,10 @@
  * What this row adds:
  *  1. Global memory — rules the user maintains in Settings → Global memory,
  *     injected into every agent's system prompt (lib/global-memory.js).
- *  2. One bundled skill (`session-handoff`) that handles the numeric shortcuts:
- *     `4` settles experience into the current workspace, `6` turns a proven
- *     flow into a skill, `7` chats with locating relevant experience first.
+ *  2. Bundled skills: `session-handoff` handles the numeric shortcuts (`4`
+ *     settles weighted experience into the current workspace, `6` turns a
+ *     proven flow into a skill, `7` chats with locating relevant experience
+ *     first). `context-budget` and `ponytail` add self-contained method skills.
  *  3. Sound and system-notification reminders (lib/notify-sound.js), which
  *     declares its own `webServer` dependency and stays inert without one.
  *  4. GitHub-only egress proxy (lib/github-proxy/index.js). Windows only, and
