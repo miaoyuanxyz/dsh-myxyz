@@ -16,8 +16,8 @@
         "zh": "dsh-myxyz"
       },
       "description": {
-        "en": "Global memory rules, the 4/6/7 experience shortcuts, sound and system-notification reminders, a Desktop avatar-menu Restart entry, a first-run letter, and an optional Windows GitHub-only proxy.",
-        "zh": "全局记忆规则、4/6/7 经验快捷方式、声音与系统通知提醒、桌面版头像菜单重启入口、首启信，以及可选的 Windows GitHub 专用代理。"
+        "en": "Global memory rules, weighted 4/6/7 experience shortcuts, bundled context-budget and ponytail method skills, sound and system-notification reminders, a Desktop avatar-menu Restart entry, a first-run letter, and an optional Windows GitHub-only proxy.",
+        "zh": "全局记忆规则、带权重的 4/6/7 经验快捷方式、内置 context-budget 与 ponytail 方法技能、声音与系统通知提醒、桌面版头像菜单重启入口、首启信，以及可选的 Windows GitHub 专用代理。"
       },
       "icon": "https://raw.githubusercontent.com/miaoyuanxyz/dsh-myxyz/main/assets/icon-180.png",
       "author": "miaoyuanxyz",

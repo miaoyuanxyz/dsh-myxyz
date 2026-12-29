@@ -928,13 +928,23 @@ window.__ModuleLoader__.load({
       const [status, setStatus] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
       const [failure, setFailure] = React.useState(null)
+      const alive = React.useRef(true)
+      const timers = React.useRef([])
 
       async function load() {
         const result = await call('/github-proxy/status')
-        if (result !== null && result.ok === true) setStatus(result)
+        if (alive.current && result !== null && result.ok === true) setStatus(result)
       }
 
-      React.useEffect(() => { void load() }, [])
+      React.useEffect(() => {
+        alive.current = true
+        void load()
+        return () => {
+          alive.current = false
+          for (const timer of timers.current) window.clearTimeout(timer)
+          timers.current = []
+        }
+      }, [])
 
       if (status === null || status.supported !== true) return null
       const zh = LANG === 'zh'
@@ -960,6 +970,7 @@ window.__ModuleLoader__.load({
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ action }),
         })
+        if (!alive.current) return
         setBusy(false)
         if (result === null || result.ok !== true) {
           const reason = result !== null && typeof result.reason === 'string' && result.reason !== ''
@@ -969,8 +980,8 @@ window.__ModuleLoader__.load({
         }
         await load()
         if (result !== null && result.ok === true) {
-          window.setTimeout(() => { void load() }, 1200)
-          window.setTimeout(() => { void load() }, 4000)
+          timers.current.push(window.setTimeout(() => { void load() }, 1200))
+          timers.current.push(window.setTimeout(() => { void load() }, 4000))
         }
       }
 

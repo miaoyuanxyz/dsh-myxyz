@@ -35,7 +35,7 @@ Enabled? You also get **a short letter from the author** — an overlay, not a c
 
 Only a message that is **exactly** that one digit triggers them: `4.`, `第 4 点` and `66` do not. The shortcuts are carried out by the bundled `session-handoff` skill — not a hard-coded key handler — so DSH follows the workflow above.
 
-The bundle also ships two self-contained method skills: `context-budget` (long-task planning and context/token discipline) and `ponytail` (minimal complete changes, with its three reference guides). The new `session-handoff` keeps a lightweight 1–5 weight and real-use count with each experience entry; its `7` lookup ranks by weight.
+The bundle also ships two self-contained method skills: `context-budget` (long-task planning and context/token discipline) and `ponytail` (minimal complete changes, with its three reference guides). The bundled `session-handoff` keeps a lightweight 1–5 weight and real-use count with each experience entry; its `7` lookup ranks by weight.
 
 ## GitHub-only proxy (Windows)
 

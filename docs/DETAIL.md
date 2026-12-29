@@ -3,6 +3,17 @@
 What this bundle is, how each part works, and where its edges are. If you only
 want to install it, read the README.
 
+## 0.4.4 — smaller reliability polish
+
+- A failed bundled-skill read is now cached and logged once, instead of being
+  retried and re-reported on every skill listing. An aborted listing is not
+  cached, so a later normal lookup can still load the skill.
+- The Settings GitHub proxy row clears its delayed refresh timers when it
+  unmounts and ignores late responses. This avoids polling after leaving the
+  page; the row's layout and behaviour while mounted are unchanged.
+- Package, locale and index descriptions now name all three bundled skills.
+  No host routing or UI layout changed.
+
 ## 0.4.3 — bundled method skills and weighted experience
 
 - `session-handoff` is synced to the weighted experience workflow: each entry

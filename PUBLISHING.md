@@ -47,6 +47,9 @@ Keep the description literal:
   not a memory database or automatic summarizer.
 - The numeric shortcuts are implemented by the bundled `session-handoff`
   skill; they are not hard-coded UI commands.
+- The same bundle ships two self-contained method skills, `context-budget`
+  and `ponytail`; they register through DSH's skill provider and do not write
+  into a user's `~/.dsh/skills` directory.
 - The GitHub-only proxy is **Windows-only**. DSH-internal routing is automatic;
   browser acceleration is opt-in and changes the current user's WinINET PAC
   and Run key. Do not describe it as a global VPN or as working on macOS/Linux.

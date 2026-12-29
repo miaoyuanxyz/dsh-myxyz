@@ -91,19 +91,23 @@ function registerBundledSkills(ctx) {
   async function readSkill(name, signal) {
     const cached = cache.get(name)
     if (cached !== undefined) return cached
+    let result
     try {
       const raw = await readFile(join(SKILL_ROOT, name, 'SKILL.md'), { encoding: 'utf8', signal })
       const parsed = parseSkill(raw)
-      const result = parsed === null
+      result = parsed === null
         ? { kind: 'failed', error: new Error(`skill "${name}" has no usable frontmatter`) }
         : { kind: 'loaded', ...parsed }
-      cache.set(name, result)
-      return result
     } catch (error) {
-      const result = { kind: 'failed', error: error instanceof Error ? error : new Error(String(error)) }
-      ctx.logger?.warn?.(`dsh-myxyz: bundled skill "${name}" is unavailable: ${result.error.message}`)
-      return result
+      // A cancelled list must not turn into a permanent "failed" cache entry.
+      if (signal?.aborted) return { kind: 'failed', error: error instanceof Error ? error : new Error(String(error)) }
+      result = { kind: 'failed', error: error instanceof Error ? error : new Error(String(error)) }
     }
+    cache.set(name, result)
+    if (result.kind === 'failed') {
+      ctx.logger?.warn?.(`dsh-myxyz: bundled skill "${name}" is unavailable: ${result.error.message}`)
+    }
+    return result
   }
 
   registry.registerProvider((control) => ({

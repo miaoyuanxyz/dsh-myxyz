@@ -1,6 +1,7 @@
 - insert:
-    # Core row: global memory prompt, bundled session-handoff skill, sound
-    # reminders and the GitHub-only proxy. Requires only dsh-base services, so it
+    # Core row: global memory prompt, bundled skills (session-handoff,
+    # context-budget, ponytail), sound reminders and the GitHub-only proxy.
+    # Requires only dsh-base services, so it
     # activates on every profile, including headless (the proxy is Windows-only).
     - id: dsh-myxyz
       name: dsh-myxyz
