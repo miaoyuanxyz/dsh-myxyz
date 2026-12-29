@@ -48,12 +48,18 @@ Only a message that is **exactly** that one digit triggers them: `4.`, `第 4 �
 From the plugin market, or:
 
 ```bash
-dsh plugin --profile <your profile> add dsh-myxyz
+dsh plugin --profile web add dsh-myxyz
+```
+
+For the desktop app's own profile, use:
+
+```bash
+dsh plugin --profile desktop add dsh-myxyz
 ```
 
 Or use **Plugins → Add plugin** and point it at this directory.
 
-Requires DeepSeek Harness `^0.4.0-rc.1`.
+Requires DeepSeek Harness `^0.4.0-rc.1` (tested on 0.4.0-rc.1).
 
 - Settings pages, the letter and sound playback need a browser-capable profile (Desktop or `dsh web`).
 - **Restart** appears only inside the Desktop (Electron) shell.

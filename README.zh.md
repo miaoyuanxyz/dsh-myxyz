@@ -50,12 +50,18 @@
 插件市场里装，或者：
 
 ```bash
-dsh plugin --profile <你的 profile> add dsh-myxyz
+dsh plugin --profile web add dsh-myxyz
+```
+
+桌面版自己的 profile 用：
+
+```bash
+dsh plugin --profile desktop add dsh-myxyz
 ```
 
 也可以让 **插件 → 添加插件** 指向本目录。
 
-需要 DeepSeek Harness `^0.4.0-rc.1`。
+需要 DeepSeek Harness `^0.4.0-rc.1`（已在 0.4.0-rc.1 实测）。
 
 - 设置页、来信和声音提醒需要带浏览器界面的 profile（桌面版或 `dsh web`）。
 - 「重新启动」只在桌面版（Electron 壳）里出现。

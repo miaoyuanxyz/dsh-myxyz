@@ -3,6 +3,13 @@
 What this bundle is, how each part works, and where its edges are. If you only
 want to install it, read the README.
 
+## 0.4.2 — clearer install metadata
+
+- The READMEs now show explicit `--profile web` and `--profile desktop`
+  install commands, and call out the tested DSH `0.4.0-rc.1` baseline.
+  No runtime behaviour changed; this keeps catalogue checkers and plugin
+  marketplaces from misreading the install command.
+
 ## 0.4.1 — explicit route authentication
 
 - Every HTTP route registered by the bundle now declares `auth: 'required'`
