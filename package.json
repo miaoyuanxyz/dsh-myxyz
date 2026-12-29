@@ -1,6 +1,6 @@
 {
   "name": "dsh-myxyz",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Daily wins for DeepSeek Harness: friendly sound cues, one-click Restart in the avatar menu, headless-first browser habits in the starter memory, memory that sticks (send 4), a first-run letter, and a GitHub-only proxy on Windows.",
   "type": "module",
   "main": "index.js",

@@ -3,6 +3,14 @@
 What this bundle is, how each part works, and where its edges are. If you only
 want to install it, read the README.
 
+## 0.4.1 — explicit route authentication
+
+- Every HTTP route registered by the bundle now declares `auth: 'required'`
+  on DSH's `webServer`. DSH 0.4.0-rc.1 already answered unauthenticated
+  requests to these routes with 401; the explicit declaration keeps that
+  contract even if the host default changes. The local `trusted()` loopback
+  check remains as defence in depth.
+
 ## 0.4.0 — what changed
 
 `dsh-myxyz` was trimmed to a single, coherent set of daily-driver features:
