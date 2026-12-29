@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "title": {
+    "en": "dsh-myxyz",
+    "zh": "dsh-myxyz"
+  },
+  "description": {
+    "en": "Official vendor index for the dsh-myxyz plugin.",
+    "zh": "dsh-myxyz 插件作者维护的索引。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-myxyz",
+      "title": {
+        "en": "dsh-myxyz",
+        "zh": "dsh-myxyz"
+      },
+      "description": {
+        "en": "Global memory rules, the 4/6/7 experience shortcuts, sound and system-notification reminders, a Desktop avatar-menu Restart entry, a first-run letter, and an optional Windows GitHub-only proxy.",
+        "zh": "全局记忆规则、4/6/7 经验快捷方式、声音与系统通知提醒、桌面版头像菜单重启入口、首启信，以及可选的 Windows GitHub 专用代理。"
+      },
+      "icon": "https://raw.githubusercontent.com/miaoyuanxyz/dsh-myxyz/main/assets/icon-180.png",
+      "author": "miaoyuanxyz",
+      "homepage": "https://github.com/miaoyuanxyz/dsh-myxyz#readme",
+      "repository": {
+        "url": "https://github.com/miaoyuanxyz/dsh-myxyz"
+      },
+      "versions": [
+        {
+          "version": "0.4.2",
+          "publishTimestamp": 1798504254,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        },
+        {
+          "version": "0.4.1",
+          "publishTimestamp": 1798503335,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        },
+        {
+          "version": "0.4.0",
+          "publishTimestamp": 1798502181,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        }
+      ]
+    }
+  ]
+}
